@@ -5,41 +5,50 @@ import datetime
 def calculate_record_count(data: list[dict]):
     return len(data)
 
-def calculate_numeric_statistics(data: list[dict], dictkey: str):
-    '''Function calculate_numeric_statistics
-    
-    parameters:
-    data: list[dict]: dataset to analyse,
-    dictkey: str: column name to search for
-    
-    returns:
-    mean, median, mode, minumum, maximum, standard deviation, range, of numeric data.
-    If there is no data or the length of the data is >1, will return a status message
-    '''
+def calculate_numeric_list(data: list[dict], dictkey: str):
+    '''Generates numeric_list for use in calculate_numeric_statistics based on dataset'''
     if len(data) > 1:
         numeric_list = []
         for row in data:
             numeric_list.append(row[dictkey])
+        return numeric_list
+    elif len(data) == 1:
+        return "Not enough data found."
+    else:
+        return "No data found"
+
+def calculate_numeric_statistics(numeric_list: list):
+    '''Function calculate_numeric_statistics
+    
+    parameters:
+    numeric_list: list: data used to calculate
+    
+    returns:
+    mean, median, mode, minumum, maximum, standard deviation, range, of numeric_list.
+    '''
+    if len(numeric_list) != 0:
         numeric_list = sorted(numeric_list)
         mean = stats.mean(numeric_list)
         median = stats.median(numeric_list)
         mode = stats.mode(numeric_list)
         minimum = min(numeric_list)
         maximum = max(numeric_list)
-        standard_deviation = stats.stdev(numeric_list)
+        try:
+            standard_deviation = stats.stdev(numeric_list)
+        except stats.StatisticsError:
+            standard_deviation = None
         numeric_range = maximum - minimum
         numeric_stats_dict = {"mean": mean,
-                          "median": median,
-                          "mode": mode,
-                          "minimum": minimum,
-                          "maximum": maximum,
-                          "standard_deviation": standard_deviation,
-                          "numeric_range": numeric_range}
+                        "median": median,
+                        "mode": mode,
+                        "minimum": minimum,
+                        "maximum": maximum,
+                        "standard_deviation": standard_deviation,
+                        "numeric_range": numeric_range}
         return numeric_stats_dict
-    elif len(data) == 1:
-        return "Not enough data found."
     else:
-        return "No data found"
+        return None
+
 
 def frequency_analysis(data: list[dict], dictkey: str):
     '''Function frequency_analysis
@@ -114,7 +123,16 @@ def length_of_stay(data: list[dict]):
     return data
 
 def days_stayed_disease(data: list[dict]):
-    pass
+    '''Lists lengths of stay by medical condition and calculates statistics per medical'''
+    disease_dict = {}
+    for row in data:
+        if row["Medical Condition"] in disease_dict.keys():
+            disease_dict[row["Medical Condition"]].append(row["Length of Stay"])
+        else:
+            disease_dict[row["Medical Condition"]] = [row["Length of Stay"]]
+    for key, items in disease_dict.items():
+        disease_dict[key] = calculate_numeric_statistics(items)
+    return disease_dict
 
 
 
@@ -123,9 +141,13 @@ def run():
     patient_data = open_csv(csvfile)
     patient_data = length_of_stay(patient_data)
     print(calculate_record_count(patient_data))
-    print(calculate_numeric_statistics(patient_data, "Age"))
-    print(calculate_numeric_statistics(patient_data, "Billing Amount"))
-    print(calculate_numeric_statistics(patient_data, "Length of Stay"))
+    age_data = calculate_numeric_list(patient_data, "Age")
+    print(calculate_numeric_statistics(age_data))
+    billing_data = calculate_numeric_list(patient_data, "Billing Amount")
+    print(calculate_numeric_statistics(billing_data))
+    stay_data = calculate_numeric_list(patient_data, "Length of Stay")
+    print(calculate_numeric_statistics(stay_data))
+    print(days_stayed_disease(patient_data))
     # print(patient_search(patient_data, "david", "Name"))
 
 
