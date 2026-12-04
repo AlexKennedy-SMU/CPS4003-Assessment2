@@ -13,7 +13,8 @@ def calculate_numeric_statistics(data: list[dict], dictkey: str):
     dictkey: str: column name to search for
     
     returns:
-    mean, median, mode, minumum, maximum, standard deviation, range, of numeric data
+    mean, median, mode, minumum, maximum, standard deviation, range, of numeric data.
+    If there is no data or the length of the data is >1, will return a status message
     '''
     if len(data) > 1:
         numeric_list = []
@@ -102,16 +103,30 @@ def patient_search(data: list[dict], searchquery: str, searchtype: str):
         pass
     return searchresults
 
-def length_of_stay():
+def length_of_stay(data: list[dict]):
+    '''Calculates length of stay in days for each record and adds it to each record'''
+    for row in data:
+        date_admission = row["Date of Admission"]
+        date_discharge = row["Discharge Date"]
+        length_of_stay = date_discharge - date_admission
+        days_stayed = length_of_stay.days
+        row["Length of Stay"] = days_stayed
+    return data
+
+def days_stayed_disease(data: list[dict]):
     pass
+
+
 
 def run():
     csvfile = "healthcare_dataset.csv"
     patient_data = open_csv(csvfile)
+    patient_data = length_of_stay(patient_data)
     print(calculate_record_count(patient_data))
     print(calculate_numeric_statistics(patient_data, "Age"))
     print(calculate_numeric_statistics(patient_data, "Billing Amount"))
-    print(patient_search(patient_data, "david", "Name"))
+    print(calculate_numeric_statistics(patient_data, "Length of Stay"))
+    # print(patient_search(patient_data, "david", "Name"))
 
 
 if __name__ == "__main__":
