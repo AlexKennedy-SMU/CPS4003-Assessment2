@@ -20,11 +20,18 @@ def create_visualisation_window(window, dataset):
     visualisationWindow = tk.Toplevel()
     visualisationWindow.title("Visualisation Menu")
     visualisationWindow.geometry("960x540")
-    opt_x, opt_y = create_visualisation_dropdowns(visualisationWindow, on_selection_change=lambda category, metric: handle_selection_change(ax, canvas, dataset, category, metric))
     fig = Figure(figsize=(5,4), dpi=100)
     ax = fig.add_subplot()
     canvas = FigureCanvasTkAgg(fig, master= visualisationWindow)
     canvas.draw()
+
+    opt_x, opt_y = create_visualisation_dropdowns(
+        visualisationWindow, 
+        on_selection_change=lambda category, metric: handle_selection_change(
+            ax, canvas, dataset, category, metric
+        )
+    )
+
     toolbar = NavigationToolbar2Tk(canvas, visualisationWindow)
     toolbar.update()
     toolbar.pack(side=tk.BOTTOM, fill=tk.X)
