@@ -1,5 +1,6 @@
 from file_management import open_csv
 import statistics as stats
+import datetime 
 
 def calculate_record_count(data: list[dict]):
     return len(data)
@@ -56,8 +57,50 @@ def frequency_analysis(data: list[dict], dictkey: str):
             frequency_dict[row[dictkey]] = 1
     return frequency_dict
 
-def patient_search(data: list[dict]):
-    pass
+def query_confirm(searchquery: str, valuetocheck):
+    '''Checks datatype of search data and changes query to match'''
+    if isinstance(valuetocheck, bool):
+        raise ValueError("Boolean search queries not supported")
+    if isinstance(valuetocheck, int):
+        return int(searchquery.replace(",",""))
+    if isinstance(valuetocheck, float):
+        return float(searchquery.replace(",",""))
+    if isinstance(valuetocheck, datetime.date):
+        return datetime.datetime.strptime(searchquery, "%d/%m/%Y").date()
+    return searchquery
+
+def patient_search(data: list[dict], searchquery: str, searchtype: str):
+    '''Function patient_search
+    
+    parameters:
+    data: list[dict]: dataset to search
+    searchquery: str: user entered search query
+    searchtype: str: user selected search type
+    
+    returns:
+    list of matching search results
+    '''
+    searchquery = searchquery.strip()
+    if not searchquery or not data:
+        return []
+    
+    samplevalue = data[0][searchtype]
+    
+    try:
+        searchquery = query_confirm(searchquery, samplevalue)
+    except ValueError:
+        return []
+    
+    searchresults = []
+    for row in data:
+        valuetocheck = row[searchtype]
+        if isinstance(searchquery, str):
+            if searchquery.lower() in valuetocheck.lower():
+                searchresults.append(row)
+        elif valuetocheck == searchquery:
+            searchresults.append(row)
+        pass
+    return searchresults
 
 def length_of_stay():
     pass
@@ -68,6 +111,7 @@ def run():
     print(calculate_record_count(patient_data))
     print(calculate_numeric_statistics(patient_data, "Age"))
     print(calculate_numeric_statistics(patient_data, "Billing Amount"))
+    print(patient_search(patient_data, "david", "Name"))
 
 
 if __name__ == "__main__":

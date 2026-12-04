@@ -128,3 +128,5 @@ Decided to standardise billing amounts to two decimal places to avoid floating p
 
 Moved file management functions to file_management.py in order to make program more readable
 Started GUI development in gui.py
+
+Created patient search function that can handle any data type in the dataset with case insensitive partial matching for string and exact for other data types
