@@ -125,3 +125,6 @@ A negative value was found in the "Billing Amount" column of the dataset. A deci
 Decided to change the strip() in the "billing amount" column to replace() as strip() only removes from outer edges of string, so symbols like "-" can stop others from being stripped
 
 Decided to standardise billing amounts to two decimal places to avoid floating point errors and to align more with standard financial practices
+
+Moved file management functions to file_management.py in order to make program more readable
+Started GUI development in gui.py

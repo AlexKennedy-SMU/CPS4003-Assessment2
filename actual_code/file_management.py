@@ -37,7 +37,7 @@ def open_csv(filename):
     reformattedData = []
     # only csv files that share the same columns as the dataset can be read in this implementation
     # opens an error log to write error messages while parsing csv file
-    with open("data_cleaning_log", "w") as error_log:
+    with open("data_cleaning_log.txt", "w") as error_log:
         # opens csv file with latin-1 encoding to stop special characters crashing program
         with open(filename, "r", encoding="latin-1") as csvfile:
             csvreader = csv.DictReader(csvfile)
@@ -68,4 +68,4 @@ def open_csv(filename):
 
 if __name__ == "__main__":
     csvfile = "healthcare_dataset.csv"
-    open_csv(csvfile)
+    data = open_csv(csvfile)
