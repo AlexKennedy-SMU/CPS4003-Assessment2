@@ -1,5 +1,5 @@
 import pytest
-from main import name_fix
+from actual_code.main import name_fix
 
 @pytest.mark.parametrize("name, expected", [
     ("dR. JoHn SmiTH, Md", "John Smith"),

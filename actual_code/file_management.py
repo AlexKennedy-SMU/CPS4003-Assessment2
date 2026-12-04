@@ -36,9 +36,12 @@ def open_csv(filename):
     '''
     reformattedData = []
     # only csv files that share the same columns as the dataset can be read in this implementation
+    # opens an error log to write error messages while parsing csv file
     with open("data_cleaning_log", "w") as error_log:
+        # opens csv file with latin-1 encoding to stop special characters crashing program
         with open(filename, "r", encoding="latin-1") as csvfile:
             csvreader = csv.DictReader(csvfile)
+            # loops through csv data and corrects each row
             for rowid, row in enumerate(csvreader, start=2):
                 try:
                     row["Name"] = name_fix(row["Name"])
@@ -54,10 +57,12 @@ def open_csv(filename):
                     row["Billing Amount"] = round(temp_billing_amount, 2)
                     row["Room Number"] = int(row["Room Number"])
                     row["Discharge Date"] = date_converter(row["Discharge Date"])
-                    print(row)
                     reformattedData.append(row)
+                # outputs any errors in log instead of exiting program
                 except ValueError as e:
                     error_log.write(f'Error: Row {rowid}: Type conversion failed ({e}). Skipped.\n')
+    return reformattedData
+
 
             
 
