@@ -122,17 +122,32 @@ def length_of_stay(data: list[dict]):
         row["Length of Stay"] = days_stayed
     return data
 
-def days_stayed_disease(data: list[dict]):
-    '''Lists lengths of stay by medical condition and calculates statistics per medical'''
-    disease_dict = {}
+def numeric_by_field(data: list[dict], category: str, metric: str):
+    '''Function numeric_by_field
+
+    parameters:
+    data: list[dict]: dataset to organise.
+    category: str: category values are organised on.
+    metric: str: metric that are organised into categories.
+
+    returns:
+    category_dict: dict{str: dict}
+    '''
+    category_dict = {}
     for row in data:
-        if row["Medical Condition"] in disease_dict.keys():
-            disease_dict[row["Medical Condition"]].append(row["Length of Stay"])
+        if row[category] in category_dict.keys():
+            category_dict[row[category]].append(row[metric])
         else:
-            disease_dict[row["Medical Condition"]] = [row["Length of Stay"]]
-    for key, items in disease_dict.items():
-        disease_dict[key] = calculate_numeric_statistics(items)
-    return disease_dict
+            category_dict[row[category]] = [row[metric]]
+    for key, items in category_dict.items():
+        category_dict[key] = calculate_numeric_statistics(items)
+    return category_dict
+
+def days_stayed_disease(data: list[dict]):
+    return numeric_by_field(data, "Medical Condition", "Length of Stay")
+
+def days_stayed_admission(data: list[dict]):
+    return numeric_by_field(data, "Admission Type", "Length of Stay")
 
 
 
@@ -148,6 +163,7 @@ def run():
     stay_data = calculate_numeric_list(patient_data, "Length of Stay")
     print(calculate_numeric_statistics(stay_data))
     print(days_stayed_disease(patient_data))
+    print(days_stayed_admission(patient_data))
     # print(patient_search(patient_data, "david", "Name"))
 
 

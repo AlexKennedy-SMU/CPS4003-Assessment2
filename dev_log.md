@@ -130,3 +130,7 @@ Moved file management functions to file_management.py in order to make program m
 Started GUI development in gui.py
 
 Created patient search function that can handle any data type in the dataset with case insensitive partial matching for string and exact for other data types
+
+created a length of stay function that calculates the length of stay for each patient and appends it to the end of the record. Useful for implementing intermediate analysis
+
+split calculate_numeric_statistics into two functions; calculate_numeric_list that generates a list of numeric values based on the dataset, and calculate_numeric_statistics that generates the statistics without first generating numeric_list. Did this in order to make calculation of averages for length of stay easier
