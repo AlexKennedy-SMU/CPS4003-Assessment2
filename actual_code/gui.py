@@ -22,7 +22,55 @@ def create_search_window(window, dataset):
     searchWindow.title("Search Menu")
     searchWindow.geometry("960x540")
 
+    searchbarframe = tk.Frame(searchWindow)
+    searchbarframe.pack(side=tk.TOP, anchor="n",fill=tk.X, padx=10, pady=(8,4))
+
+    searchresultsframe = tk.Frame(searchWindow)
+    searchresultsframe.pack(side=tk.TOP, anchor="n", fill=tk.X, padx=10, pady=(8,4), expand=True)
+
+    searchEntryData = tk.StringVar(value="Enter Query")
+    searchEntry = tk.Entry(searchbarframe, justify="left", textvariable=searchEntryData)
+
+    searchtypes = ["Name","Age","Gender","Blood Type","Medical Condition","Date of Admission", "Doctor", "Hospital", "Insurance Provider",
+                   "Billing Amount", "Room Number", "Admission Type", "Discharge Date", "Medication", "Test Results"]
+    searchcombodata = tk.StringVar(value="Type")
+    searchCombo = ttk.Combobox(searchbarframe, textvariable=searchcombodata, values=searchtypes,state="readonly",width=20)
+
+    searchButton = tk.Button(searchbarframe, text="Search", command=lambda: getSearchResults(dataset, searchEntryData.get(), searchcombodata.get(), searchresultsframe))
+
+    searchEntry.pack(side=tk.LEFT, expand=True, fill=tk.X)
+    searchCombo.pack(side=tk.LEFT)
+    searchButton.pack(side=tk.LEFT)
+
     searchWindow.grab_set()
+
+def getSearchResults(dataset, searchquery, searchtype, searchresultsframe):
+    # empties data from old queries
+    for child in searchresultsframe.winfo_children():
+        child.destroy()
+
+    # checks a valid query was made
+    if not searchquery or not searchtype or searchquery == "Enter Query" or searchtype == "Type":
+        noQueryLabel = tk.Label(searchresultsframe, text="Please enter a query and select a type.")
+        noQueryLabel.pack()
+        return
+
+    # retrieves records
+    searchresults = analysis.patient_search(dataset, searchquery, searchtype)
+
+    # checks if there are no search results
+    if len(searchresults) <= 0:
+        noResultsLabel = tk.Label(searchresultsframe, text="No matching records found.")
+        noResultsLabel.pack()
+        return
+
+    # displays search results
+    searchlabels = []
+    for result_id, result in enumerate(searchresults):
+        searchlabel = tk.Label(searchresultsframe, text=f"{result_id}: {result}")
+        searchlabels.append([result_id, searchlabel])
+        searchlabel.pack()
+    
 
 def create_visualisation_window(window, dataset):
     visualisationWindow = tk.Toplevel(master=window)
@@ -133,17 +181,19 @@ def add_main_components(window, dataset):
     add_title_menu(window, dataset)
 
 def add_title_menu(window, dataset):
-    title = tk.Label(window)
+    titleframe = tk.Frame(window)
+    titleframe.grid(row=0, column=0)
+    title = tk.Label(titleframe)
     widgets["title"] = title
     title.config(text="Healthcare Dashboard Main Menu", font=("Montserrat", 20))
     title.grid(row=0, column=0)
-    searchbutton = tk.Button(window)
+    searchbutton = tk.Button(titleframe)
     widgets["searchbutton"] = searchbutton
-    searchbutton.config(text="Search data", font=("Montserrat",12), command=lambda: create_search_window(window, dataset))
+    searchbutton.config(text="Search data", font=("Montserrat",12), command=lambda: create_search_window(titleframe, dataset))
     searchbutton.grid(row=1, column=0)
-    visualisationbutton = tk.Button(window)
+    visualisationbutton = tk.Button(titleframe)
     widgets["visualisationbutton"] = visualisationbutton
-    visualisationbutton.config(text="Open Visualisation Menu", font=("Montserrat",12), command=lambda: create_visualisation_window(window, dataset))
+    visualisationbutton.config(text="Open Visualisation Menu", font=("Montserrat",12), command=lambda: create_visualisation_window(titleframe, dataset))
     visualisationbutton.grid(row=2, column=0)
     
 
