@@ -110,7 +110,10 @@ def patient_search(data: list[dict], searchquery: str, searchtype: str):
     searchresults = []
     for row in data:
         valuetocheck = row[searchtype]
-        if isinstance(searchquery, str):
+        if searchtype in ["Gender", "Blood Type"]:
+            if searchquery.lower() == valuetocheck.lower():
+                searchresults.append(row)
+        elif isinstance(searchquery, str):
             if searchquery.lower() in valuetocheck.lower():
                 searchresults.append(row)
         elif valuetocheck == searchquery:

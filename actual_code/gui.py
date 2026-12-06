@@ -224,7 +224,7 @@ def create_visualisation_dropdowns(visualisationWindow, on_selection_change):
     controls_frame.pack(side=tk.TOP, anchor="w", padx=10, pady=(8,4))
 
     # options for dropdown fields for x axis and y axis
-    x_axis_options = ["Medical Condition", "Admission Type"]
+    x_axis_options = ["Medical Condition", "Admission Type", "Gender"]
     y_axis_options = ["Length of Stay", "Billing Amount"]
     statistics_options = ["Mean", "Median", "Mode", "Minimum","Maximum","Standard deviation", "Range"]
 
