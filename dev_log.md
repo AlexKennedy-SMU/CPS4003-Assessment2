@@ -144,3 +144,11 @@ added random color change to bars because it looks nicer
 added basic search functionality
 issue: for longer search results, data will push off the screen
 fix: added a ttk.treeview with scrolling so all data can be seen
+
+added billing by date calculator that appends billing per day for each record to end of record
+
+added a column sort function to the search function
+clicking on a column will sort the search results by either ascending or descending order
+an arrow indicator was added to tell the direction
+issue: when a user clicked on a column when a search hadnt been made, an arrow appeared and when a search was made it was the wrong direction for the sorting
+fix: clear the arrow everytime a search is made and not apply arrows when a search hasnt been made

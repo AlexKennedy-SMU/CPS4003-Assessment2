@@ -5,8 +5,8 @@ from matplotlib.backend_bases import key_press_handler
 from matplotlib.backends.backend_tkagg import FigureCanvasTkAgg, NavigationToolbar2Tk
 from matplotlib.figure import Figure
 import random
-from file_management import open_csv
 import analysis
+import datetime
 
 widgets = {}
 
@@ -30,14 +30,14 @@ def create_search_window(window, dataset):
     searchresultsframe.pack(side=tk.TOP, anchor="n", fill=tk.BOTH, padx=10, pady=(8,4), expand=True)
 
     searchtypes = ["Name","Age","Gender","Blood Type","Medical Condition","Date of Admission", "Doctor", "Hospital", "Insurance Provider",
-                   "Billing Amount", "Room Number", "Admission Type", "Discharge Date", "Medication", "Test Results"]
+                   "Billing Amount", "Room Number", "Admission Type", "Discharge Date", "Medication", "Test Results", "Length of Stay", "Billing per Day"]
 
     searchtree = ttk.Treeview(searchresultsframe, columns=searchtypes, show="headings")
     vscroll = ttk.Scrollbar(searchresultsframe, orient="vertical", command=searchtree.yview)
     hscroll = ttk.Scrollbar(searchresultsframe, orient="horizontal", command=searchtree.xview)
     searchtree.configure(yscrollcommand=vscroll.set, xscrollcommand=hscroll.set)
     for col in searchtypes:
-        searchtree.heading(col, text=col)
+        searchtree.heading(col, text=col, command=lambda c=col: sort_treeview(searchtree, searchtypes, c, False))
         searchtree.column(col, width=120, minwidth=80, anchor="w")
 
     searchEntryData = tk.StringVar(value="Enter Query")
@@ -70,9 +70,35 @@ def on_entry_focus_out(_event, entry, entry_var):
         entry_var.set("Enter Query")
         entry.config(fg="grey")
 
+def sort_treeview(tree, columns, col, descending):
+    if not tree.get_children(""):
+        return
+    data = []
+    for item in tree.get_children(""):
+        data.append((tree.set(item,col), item))
+    data.sort(reverse=descending)
+    for index, (val, item) in enumerate(data):
+        tree.move(item, "", index)
+
+    if descending:
+        arrow = " ▼"
+    else:
+        arrow = " ▲"
+    for header_col in columns:
+        if header_col == col:
+            tree.heading(header_col, text=f"{header_col}{arrow}", command=lambda c=col, d=not descending: sort_treeview(tree, columns, c, d))
+        else:
+            tree.heading(header_col, text=header_col, command=lambda c=header_col: sort_treeview(tree, columns, c, False))
+
+def reset_treeview_headings(tree, columns):
+    for col in columns:
+        tree.heading(col, text=col, command=lambda c=col: sort_treeview(tree, columns, c, False))
+
 def getSearchResults(parent, dataset, searchquery, searchtype, searchtree, columns):
     # empties data from old queries
     searchtree.delete(*searchtree.get_children())
+    # removes sort arrows from columns
+    reset_treeview_headings(searchtree, columns)
 
     # checks a valid query was made
     if not searchquery or not searchtype or searchquery == "Enter Query" or searchtype == "Type":
@@ -91,7 +117,11 @@ def getSearchResults(parent, dataset, searchquery, searchtype, searchtree, colum
     for result in searchresults:
         row = []
         for col in columns:
-            row.append(result.get(col, ""))
+            if col in ["Date of Admission", "Discharge Date"]:
+                value = (result.get(col,"")).strftime("%d/%m/%y")
+                row.append(value)
+            else: 
+                row.append(result.get(col, ""))
         searchtree.insert("", tk.END, values=row)
     
 
@@ -222,8 +252,8 @@ def add_title_menu(window, dataset):
 
 def run():
     window = create_main_window()
-    dataset = open_csv("healthcare_dataset.csv")
-    dataset = analysis.length_of_stay(dataset)
+    file_name = "healthcare_dataset.csv"
+    dataset = analysis.open_full_data(file_name)
     add_main_components(window, dataset)
     window.mainloop()
 

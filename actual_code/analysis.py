@@ -2,6 +2,12 @@ from file_management import open_csv
 import statistics as stats
 import datetime 
 
+def open_full_data(filename):
+    data = open_csv(filename)
+    data = length_of_stay(data)
+    data = billing_per_day_of_stay(data)
+    return data
+
 def calculate_record_count(data: list[dict]):
     return len(data)
 
@@ -143,11 +149,22 @@ def numeric_by_field(data: list[dict], category: str, metric: str):
         category_dict[key] = calculate_numeric_statistics(items)
     return category_dict
 
+def billing_per_day_of_stay(data):
+    for row in data:
+        total_billing = row["Billing Amount"]
+        length_of_stay = row["Length of Stay"]
+        if length_of_stay <= 0:
+            billing_per_day = total_billing
+        else:
+            billing_per_day = round(total_billing / length_of_stay, 2)
+        row["Billing per Day"] = billing_per_day
+    return data
+
+
 
 def run():
     csvfile = "healthcare_dataset.csv"
-    patient_data = open_csv(csvfile)
-    patient_data = length_of_stay(patient_data)
+    patient_data = open_full_data(csvfile)
     print(calculate_record_count(patient_data))
     age_data = calculate_numeric_list(patient_data, "Age")
     print(calculate_numeric_statistics(age_data))
