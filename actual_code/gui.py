@@ -3,6 +3,7 @@ import tkinter.ttk as ttk
 from matplotlib.backend_bases import key_press_handler
 from matplotlib.backends.backend_tkagg import FigureCanvasTkAgg, NavigationToolbar2Tk
 from matplotlib.figure import Figure
+import random
 from file_management import open_csv
 import analysis
 
@@ -16,8 +17,15 @@ def create_main_window():
     window.config(padx=10,pady=10)
     return window
 
+def create_search_window(window, dataset):
+    searchWindow = tk.Toplevel(master = window)
+    searchWindow.title("Search Menu")
+    searchWindow.geometry("960x540")
+
+    searchWindow.grab_set()
+
 def create_visualisation_window(window, dataset):
-    visualisationWindow = tk.Toplevel()
+    visualisationWindow = tk.Toplevel(master=window)
     visualisationWindow.title("Visualisation Menu")
     visualisationWindow.geometry("960x540")
     fig = Figure(figsize=(5,4), dpi=100)
@@ -99,7 +107,10 @@ def update_visualisation(ax, canvas, dataset, category, metric, statistic):
         labels.append(group)
         averages.append(stats[statistic])
 
-    ax.bar(labels, averages)
+    colors = ["b","g","r","c","m","y"]
+    barcolor = random.choice(colors)
+
+    ax.bar(labels, averages, color=barcolor)
     if statistic == "Mode":
         ax.set_title(f'Modal {metric} by {category}')
         ax.set_ylabel(f'Modal {metric}')
@@ -128,7 +139,7 @@ def add_title_menu(window, dataset):
     title.grid(row=0, column=0)
     searchbutton = tk.Button(window)
     widgets["searchbutton"] = searchbutton
-    searchbutton.config(text="Search data", font=("Montserrat",12))
+    searchbutton.config(text="Search data", font=("Montserrat",12), command=lambda: create_search_window(window, dataset))
     searchbutton.grid(row=1, column=0)
     visualisationbutton = tk.Button(window)
     widgets["visualisationbutton"] = visualisationbutton
