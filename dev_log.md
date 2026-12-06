@@ -134,3 +134,9 @@ Created patient search function that can handle any data type in the dataset wit
 created a length of stay function that calculates the length of stay for each patient and appends it to the end of the record. Useful for implementing intermediate analysis
 
 split calculate_numeric_statistics into two functions; calculate_numeric_list that generates a list of numeric values based on the dataset, and calculate_numeric_statistics that generates the statistics without first generating numeric_list. Did this in order to make calculation of averages for length of stay easier
+
+Added statistic dropdown so user can decide what statistic they want
+
+changed optionmenu to combobox because it looks nicer
+
+added random color change to bars because it looks nicer
