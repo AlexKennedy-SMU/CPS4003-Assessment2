@@ -1,5 +1,6 @@
 import tkinter as tk
 import tkinter.ttk as ttk
+from tkinter import messagebox
 from matplotlib.backend_bases import key_press_handler
 from matplotlib.backends.backend_tkagg import FigureCanvasTkAgg, NavigationToolbar2Tk
 from matplotlib.figure import Figure
@@ -26,33 +27,56 @@ def create_search_window(window, dataset):
     searchbarframe.pack(side=tk.TOP, anchor="n",fill=tk.X, padx=10, pady=(8,4))
 
     searchresultsframe = tk.Frame(searchWindow)
-    searchresultsframe.pack(side=tk.TOP, anchor="n", fill=tk.X, padx=10, pady=(8,4), expand=True)
-
-    searchEntryData = tk.StringVar(value="Enter Query")
-    searchEntry = tk.Entry(searchbarframe, justify="left", textvariable=searchEntryData)
+    searchresultsframe.pack(side=tk.TOP, anchor="n", fill=tk.BOTH, padx=10, pady=(8,4), expand=True)
 
     searchtypes = ["Name","Age","Gender","Blood Type","Medical Condition","Date of Admission", "Doctor", "Hospital", "Insurance Provider",
                    "Billing Amount", "Room Number", "Admission Type", "Discharge Date", "Medication", "Test Results"]
+
+    searchtree = ttk.Treeview(searchresultsframe, columns=searchtypes, show="headings")
+    vscroll = ttk.Scrollbar(searchresultsframe, orient="vertical", command=searchtree.yview)
+    hscroll = ttk.Scrollbar(searchresultsframe, orient="horizontal", command=searchtree.xview)
+    searchtree.configure(yscrollcommand=vscroll.set, xscrollcommand=hscroll.set)
+    for col in searchtypes:
+        searchtree.heading(col, text=col)
+        searchtree.column(col, width=120, minwidth=80, anchor="w")
+
+    searchEntryData = tk.StringVar(value="Enter Query")
+    searchEntry = tk.Entry(searchbarframe, justify="left", textvariable=searchEntryData, fg="grey")
+    searchEntry.bind("<FocusIn>", lambda event: on_entry_focus_in(event, searchEntry, searchEntryData))
+    searchEntry.bind("<FocusOut>", lambda event: on_entry_focus_out(event, searchEntry, searchEntryData))
+
     searchcombodata = tk.StringVar(value="Type")
     searchCombo = ttk.Combobox(searchbarframe, textvariable=searchcombodata, values=searchtypes,state="readonly",width=20)
 
-    searchButton = tk.Button(searchbarframe, text="Search", command=lambda: getSearchResults(dataset, searchEntryData.get(), searchcombodata.get(), searchresultsframe))
+    searchButton = tk.Button(searchbarframe, text="Search", command=lambda: getSearchResults(searchWindow, dataset, searchEntryData.get(), searchcombodata.get(), searchtree, searchtypes))
 
     searchEntry.pack(side=tk.LEFT, expand=True, fill=tk.X)
     searchCombo.pack(side=tk.LEFT)
     searchButton.pack(side=tk.LEFT)
 
+    vscroll.pack(side=tk.RIGHT, fill=tk.Y)
+    hscroll.pack(side=tk.BOTTOM, fill=tk.X)
+    searchtree.pack(side=tk.LEFT, fill=tk.BOTH, expand=True)
+
     searchWindow.grab_set()
 
-def getSearchResults(dataset, searchquery, searchtype, searchresultsframe):
+def on_entry_focus_in(_event, entry, entry_var):
+    if entry_var.get() == "Enter Query":
+        entry_var.set("")
+        entry.config(fg="black")
+
+def on_entry_focus_out(_event, entry, entry_var):
+    if not entry_var.get().strip():
+        entry_var.set("Enter Query")
+        entry.config(fg="grey")
+
+def getSearchResults(parent, dataset, searchquery, searchtype, searchtree, columns):
     # empties data from old queries
-    for child in searchresultsframe.winfo_children():
-        child.destroy()
+    searchtree.delete(*searchtree.get_children())
 
     # checks a valid query was made
     if not searchquery or not searchtype or searchquery == "Enter Query" or searchtype == "Type":
-        noQueryLabel = tk.Label(searchresultsframe, text="Please enter a query and select a type.")
-        noQueryLabel.pack()
+        messagebox.showwarning("Invalid Search", "Please enter a search query and select a search type.", parent=parent)
         return
 
     # retrieves records
@@ -60,16 +84,15 @@ def getSearchResults(dataset, searchquery, searchtype, searchresultsframe):
 
     # checks if there are no search results
     if len(searchresults) <= 0:
-        noResultsLabel = tk.Label(searchresultsframe, text="No matching records found.")
-        noResultsLabel.pack()
+        messagebox.showinfo("No results", f"No matching records found for {searchquery} in {searchtype}.", parent=parent)
         return
 
     # displays search results
-    searchlabels = []
-    for result_id, result in enumerate(searchresults):
-        searchlabel = tk.Label(searchresultsframe, text=f"{result_id}: {result}")
-        searchlabels.append([result_id, searchlabel])
-        searchlabel.pack()
+    for result in searchresults:
+        row = []
+        for col in columns:
+            row.append(result.get(col, ""))
+        searchtree.insert("", tk.END, values=row)
     
 
 def create_visualisation_window(window, dataset):

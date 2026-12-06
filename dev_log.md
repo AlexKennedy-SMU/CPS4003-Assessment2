@@ -140,3 +140,7 @@ Added statistic dropdown so user can decide what statistic they want
 changed optionmenu to combobox because it looks nicer
 
 added random color change to bars because it looks nicer
+
+added basic search functionality
+issue: for longer search results, data will push off the screen
+fix: added a ttk.treeview with scrolling so all data can be seen
