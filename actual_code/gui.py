@@ -11,6 +11,7 @@ import datetime
 widgets = {}
 
 def create_main_window():
+    '''Creates main window'''
     window = tk.Tk()
     window.title("Healthcare Dashboard")
     window.geometry("960x540")
@@ -19,6 +20,7 @@ def create_main_window():
     return window
 
 def create_search_window(window, dataset):
+    '''Creates search window and allows search functionality'''
     searchWindow = tk.Toplevel(master = window)
     searchWindow.title("Search Menu")
     searchWindow.geometry("960x540")
@@ -26,13 +28,18 @@ def create_search_window(window, dataset):
     searchbarframe = tk.Frame(searchWindow)
     searchbarframe.pack(side=tk.TOP, anchor="n",fill=tk.X, padx=10, pady=(8,4))
 
+    searchoptionsframe = tk.Frame(searchWindow)
+    searchoptionsframe.pack(side=tk.TOP, anchor="w", fill=tk.BOTH, padx=10, pady=(8,4))
+
     searchresultsframe = tk.Frame(searchWindow)
     searchresultsframe.pack(side=tk.TOP, anchor="n", fill=tk.BOTH, padx=10, pady=(8,4), expand=True)
+
 
     searchtypes = ["Name","Age","Gender","Blood Type","Medical Condition","Date of Admission", "Doctor", "Hospital", "Insurance Provider",
                    "Billing Amount", "Room Number", "Admission Type", "Discharge Date", "Medication", "Test Results", "Length of Stay", "Billing per Day"]
 
-    searchtree = ttk.Treeview(searchresultsframe, columns=searchtypes, show="headings")
+    searchtree = ttk.Treeview(searchresultsframe, columns=searchtypes, show="headings", selectmode="extended")
+    searchtree.bind("<<TreeviewSelect>>", lambda _event: update_selected_button_visibility(searchtree, use_selected_button))
     vscroll = ttk.Scrollbar(searchresultsframe, orient="vertical", command=searchtree.yview)
     hscroll = ttk.Scrollbar(searchresultsframe, orient="horizontal", command=searchtree.xview)
     searchtree.configure(yscrollcommand=vscroll.set, xscrollcommand=hscroll.set)
@@ -48,11 +55,20 @@ def create_search_window(window, dataset):
     searchcombodata = tk.StringVar(value="Type")
     searchCombo = ttk.Combobox(searchbarframe, textvariable=searchcombodata, values=searchtypes,state="readonly",width=20)
 
-    searchButton = tk.Button(searchbarframe, text="Search", command=lambda: getSearchResults(searchWindow, dataset, searchEntryData.get(), searchcombodata.get(), searchtree, searchtypes))
+    search_state = {"records_by_id": {}}
+
+    searchButton = tk.Button(searchbarframe, text="Search", command=lambda: getSearchResults(searchWindow, dataset, searchEntryData.get(), searchcombodata.get(), searchtree, searchtypes, search_state))
+
+    selectallvalue = tk.BooleanVar()
+    selectcheckbox = tk.Checkbutton(searchoptionsframe, text="Select All", variable=selectallvalue, command=lambda: toggle_select_all(searchtree, selectallvalue))
+    use_selected_button = tk.Button(searchoptionsframe, text="Use Selected", command=lambda: handle_use_selected(searchWindow, searchtree, search_state))
+
 
     searchEntry.pack(side=tk.LEFT, expand=True, fill=tk.X)
     searchCombo.pack(side=tk.LEFT)
     searchButton.pack(side=tk.LEFT)
+
+    selectcheckbox.pack(side=tk.LEFT)
 
     vscroll.pack(side=tk.RIGHT, fill=tk.Y)
     hscroll.pack(side=tk.BOTTOM, fill=tk.X)
@@ -69,6 +85,39 @@ def on_entry_focus_out(_event, entry, entry_var):
     if not entry_var.get().strip():
         entry_var.set("Enter Query")
         entry.config(fg="grey")
+
+def get_selected_treeview_rows(tree, search_state):
+    records_by_id = search_state.get("records_by_id", {})
+    selected_records = []
+
+    for item_id in tree.selection():
+        if item_id in records_by_id:
+            selected_records.append(records_by_id[item_id])
+
+    return selected_records
+
+def toggle_select_all(tree, select_all_var):
+    if select_all_var.get():
+        tree.selection_set(tree.get_children(""))
+    else:
+        tree.selection_remove(*tree.selection())
+
+def update_selected_button_visibility(tree, button):
+    if tree.selection():
+        if not button.winfo_manager():
+            button.pack(side=tk.LEFT, padx=(8,0))
+    else:
+        button.pack_forget()
+
+def handle_use_selected(parent, tree, search_state):
+    selected_records = get_selected_treeview_rows(tree, search_state)
+    if not selected_records:
+        messagebox.showwarning("No Selection", "Please select at least one record first.", parent=parent)
+        return
+    print(f"Selected {len(selected_records)} record(s)")
+    search_state["selected_records"] = selected_records
+    create_selected_window(parent, selected_records)
+    return selected_records
 
 def sort_treeview(tree, columns, col, descending):
     if not tree.get_children(""):
@@ -94,11 +143,12 @@ def reset_treeview_headings(tree, columns):
     for col in columns:
         tree.heading(col, text=col, command=lambda c=col: sort_treeview(tree, columns, c, False))
 
-def getSearchResults(parent, dataset, searchquery, searchtype, searchtree, columns):
+def getSearchResults(parent, dataset, searchquery, searchtype, searchtree, columns, search_state):
     # empties data from old queries
     searchtree.delete(*searchtree.get_children())
     # removes sort arrows from columns
     reset_treeview_headings(searchtree, columns)
+    search_state["records_by_id"] = {}
 
     # checks a valid query was made
     if not searchquery or not searchtype or searchquery == "Enter Query" or searchtype == "Type":
@@ -114,15 +164,29 @@ def getSearchResults(parent, dataset, searchquery, searchtype, searchtree, colum
         return
 
     # displays search results
+    record_results = {}
     for result in searchresults:
         row = []
         for col in columns:
             if col in ["Date of Admission", "Discharge Date"]:
-                value = (result.get(col,"")).strftime("%d/%m/%y")
+                value = (result.get(col,"")).strftime("%d/%m/%Y")
                 row.append(value)
             else: 
                 row.append(result.get(col, ""))
-        searchtree.insert("", tk.END, values=row)
+        record_id = searchtree.insert("", tk.END, values=row)
+        record_results[record_id] = result
+    search_state["records_by_id"] = record_results
+
+def create_selected_window(window, dataset):
+    selectedWindow = tk.Toplevel(master=window)
+    selectedWindow.title("Selection Menu")
+    selectedWindow.geometry("480x270")
+
+    visualisationoption = tk.Button(selectedWindow, text="Open Visualisation Menu", command=lambda: create_visualisation_window(selectedWindow, dataset))
+    visualisationoption.pack()
+
+    selectedWindow.grab_set()
+
     
 
 def create_visualisation_window(window, dataset):

@@ -149,7 +149,8 @@ def numeric_by_field(data: list[dict], category: str, metric: str):
         category_dict[key] = calculate_numeric_statistics(items)
     return category_dict
 
-def billing_per_day_of_stay(data):
+def billing_per_day_of_stay(data: list[dict]):
+    '''Calculates billing per day of stay in days for each record and adds it to each record'''
     for row in data:
         total_billing = row["Billing Amount"]
         length_of_stay = row["Length of Stay"]

@@ -152,3 +152,5 @@ clicking on a column will sort the search results by either ascending or descend
 an arrow indicator was added to tell the direction
 issue: when a user clicked on a column when a search hadnt been made, an arrow appeared and when a search was made it was the wrong direction for the sorting
 fix: clear the arrow everytime a search is made and not apply arrows when a search hasnt been made
+
+added ability to select data from searches and make visualisations with them

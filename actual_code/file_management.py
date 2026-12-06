@@ -52,7 +52,7 @@ def open_csv(filename):
                                                 .replace(",","")
                                                 .replace(" ",""))
                     if temp_billing_amount < 0:
-                        error_log.write(f"Warning: Row {rowid}: Negative billing amount ({temp_billing_amount}). Skipped\n")
+                        error_log.write(f"{datetime.datetime.now()}: Warning: Row {rowid}: Negative billing amount ({temp_billing_amount}). Skipped\n")
                         continue
                     row["Billing Amount"] = round(temp_billing_amount, 2)
                     row["Room Number"] = int(row["Room Number"])
@@ -60,7 +60,7 @@ def open_csv(filename):
                     reformattedData.append(row)
                 # outputs any errors in log instead of exiting program
                 except ValueError as e:
-                    error_log.write(f'Error: Row {rowid}: Type conversion failed ({e}). Skipped.\n')
+                    error_log.write(f'{datetime.datetime.now()}: Error: Row {rowid}: Type conversion failed ({e}). Skipped.\n')
     return reformattedData
 
 
