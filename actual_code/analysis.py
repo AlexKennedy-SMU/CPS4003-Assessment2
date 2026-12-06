@@ -38,13 +38,13 @@ def calculate_numeric_statistics(numeric_list: list):
         except stats.StatisticsError:
             standard_deviation = None
         numeric_range = maximum - minimum
-        numeric_stats_dict = {"mean": mean,
-                        "median": median,
-                        "mode": mode,
-                        "minimum": minimum,
-                        "maximum": maximum,
-                        "standard_deviation": standard_deviation,
-                        "numeric_range": numeric_range}
+        numeric_stats_dict = {"Mean": mean,
+                        "Median": median,
+                        "Mode": mode,
+                        "Minimum": minimum,
+                        "Maximum": maximum,
+                        "Standard deviation": standard_deviation,
+                        "Range": numeric_range}
         return numeric_stats_dict
     else:
         return None
@@ -143,13 +143,6 @@ def numeric_by_field(data: list[dict], category: str, metric: str):
         category_dict[key] = calculate_numeric_statistics(items)
     return category_dict
 
-def days_stayed_disease(data: list[dict]):
-    return numeric_by_field(data, "Medical Condition", "Length of Stay")
-
-def days_stayed_admission(data: list[dict]):
-    return numeric_by_field(data, "Admission Type", "Length of Stay")
-
-
 
 def run():
     csvfile = "healthcare_dataset.csv"
@@ -162,8 +155,6 @@ def run():
     print(calculate_numeric_statistics(billing_data))
     stay_data = calculate_numeric_list(patient_data, "Length of Stay")
     print(calculate_numeric_statistics(stay_data))
-    print(days_stayed_disease(patient_data))
-    print(days_stayed_admission(patient_data))
     # print(patient_search(patient_data, "david", "Name"))
 
 
