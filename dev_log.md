@@ -158,3 +158,6 @@ added ability to select data from searches and make visualisations with them
 changed open_csv to give a more detailed log of opening file
 added basic dataset information to title page of gui
 started implementation of filter system
+
+finished implementation of filter system
+added button to display all records in search menu

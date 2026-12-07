@@ -62,12 +62,29 @@ def create_search_window(window, dataset):
     searchcombodata = tk.StringVar(value="Type")
     searchCombo = ttk.Combobox(searchbarframe, textvariable=searchcombodata, values=searchtypes,state="readonly",width=20)
 
-    search_state = {"records_by_id": {}}
+    search_state = {"records_by_id": {},
+                    "active_results": []
+                    }
 
     searchButton = tk.Button(searchbarframe, text="Search", command=lambda: getSearchResults(searchWindow, dataset, searchEntryData.get(), searchcombodata.get(), searchtree, searchtypes, search_state))
 
     filter_button = ttk.Menubutton(searchoptionsframe, text="Filter")
     filter_button.pack(side=tk.LEFT, pady=10)
+
+    date_filter_state = {"date_field": "Date of Admission",
+                         "start_date": "",
+                         "end_date": ""
+                         }
+
+    display_all_button = tk.Button(searchoptionsframe, text="Display All", command=lambda: show_all_records(dataset, search_state, date_filter_state, searchtree, searchtypes))
+    display_all_button.pack(side=tk.LEFT, padx=(0,8))
+
+    filter_menu = tk.Menu(filter_button, tearoff=False)
+    filter_menu.add_command(label="Filter by Date of Admission...", command=lambda: prompt_and_apply_date_filter(searchWindow, dataset, search_state, "Date of Admission", date_filter_state, searchtree, searchtypes))
+    filter_menu.add_command(label="Filter by Discharge Date...", command=lambda: prompt_and_apply_date_filter(searchWindow, dataset, search_state, "Discharge Date", date_filter_state, searchtree, searchtypes))
+    filter_menu.add_separator()
+    filter_menu.add_command(label="Clear Date Filter", command=lambda: clear_date_filter(search_state, date_filter_state, searchtree, searchtypes))
+    filter_button.configure(menu=filter_menu)
 
 
     selectallvalue = tk.BooleanVar()
@@ -86,6 +103,72 @@ def create_search_window(window, dataset):
     searchtree.pack(side=tk.LEFT, fill=tk.BOTH, expand=True)
 
     searchWindow.grab_set()
+
+def show_all_records(dataset, search_state, date_filter_state, tree, columns):
+        all_records = list(dataset)
+        search_state["active_results"] = all_records
+        clear_date_filter(search_state, date_filter_state, tree, columns)
+
+def apply_date_filter_dialog(dialog, dataset, search_state, date_field, from_var, to_var, date_filter_state, tree, columns):
+    start_str = from_var.get().strip()
+    end_str = to_var.get().strip()
+    source = search_state.get("active_results") or dataset
+
+    print("raw from:", repr(from_var.get()), "raw to", repr(to_var.get()))
+
+    try:
+        filtered = analysis.filter_by_date_range(source, date_field, start_str, end_str)
+    except ValueError as exc:
+        messagebox.showwarning("Invalid Date", f"{exc}\nPlease use DD/MM/YYYY", parent=dialog)
+        return
+
+    if not filtered:
+        messagebox.showinfo("No Results",f"No records found for {date_field} in the selected range.", parent=dialog)
+
+    date_filter_state["date_field"] = date_field
+    date_filter_state["start_date"] = start_str
+    date_filter_state["end_date"] = end_str
+    search_state["filtered_results"] = filtered
+    populate_search_treeview(tree, columns, filtered, search_state)
+    dialog.destroy()
+
+def clear_date_filter(search_state, date_filter_state, tree, columns):
+    date_filter_state["date_field"] = "Date of Admission"
+    date_filter_state["start_date"] = ""
+    date_filter_state["end_date"] = ""
+    search_state.pop("filtered_results", None)
+
+    restored_records = search_state.get("active_results", [])
+    populate_search_treeview(tree, columns, restored_records, search_state)
+
+
+
+def prompt_and_apply_date_filter(parent, dataset, search_state, date_field, date_filter_state, tree, columns):
+    dialog = tk.Toplevel(master=parent)
+    dialog.title(f"Filter {date_field}")
+    dialog.geometry("480x270")
+    dialog.resizable(False, False)
+
+    tk.Label(dialog, text=f"Filter by {date_field} (DD/MM/YYYY)").pack(pady=(12,6))
+
+    from_row = tk.Frame(dialog)
+    from_row.pack(pady=4)
+    tk.Label(from_row, text="From:", width=8, anchor="e").pack(side=tk.LEFT, padx=(0,6))
+    from_var = tk.StringVar(value=date_filter_state["start_date"])
+    tk.Entry(from_row, textvariable=from_var, width=16).pack(side=tk.LEFT)
+
+    to_row = tk.Frame(dialog)
+    to_row.pack(pady=4)
+    tk.Label(to_row, text="To:", width=8, anchor="e").pack(side=tk.LEFT, padx=(0,6))
+    to_var = tk.StringVar(value=date_filter_state["end_date"])
+    tk.Entry(to_row, textvariable=to_var, width=16).pack(side=tk.LEFT)
+
+    button_row = tk.Frame(dialog)
+    button_row.pack(pady=(10,8))
+    tk.Button(button_row, text="Apply", command=lambda: apply_date_filter_dialog(dialog, dataset, search_state, date_field, from_var, to_var, date_filter_state, tree, columns)).pack(side=tk.LEFT, padx=(0,8))
+    tk.Button(button_row, text="Cancel", command=dialog.destroy).pack(side=tk.LEFT)
+
+    dialog.grab_set()
 
 def on_entry_focus_in(_event, entry, entry_var):
     if entry_var.get() == "Enter Query":
@@ -130,12 +213,21 @@ def handle_use_selected(parent, tree, search_state):
     create_selected_window(parent, selected_records)
     return selected_records
 
+def _treeview_sort_key(tree, col, item):
+    raw_val = tree.set(item, col)
+    if col in ("Date of Admission", "Discharge Date"):
+        try:
+            return (0, datetime.datetime.strptime(raw_val.strip(), "%d/%m/%Y").date())
+        except ValueError:
+            return (1, raw_val)
+    return (0, raw_val)
+
 def sort_treeview(tree, columns, col, descending):
     if not tree.get_children(""):
         return
     data = []
     for item in tree.get_children(""):
-        data.append((tree.set(item,col), item))
+        data.append((_treeview_sort_key(tree, col, item), item))
     data.sort(reverse=descending)
     for index, (val, item) in enumerate(data):
         tree.move(item, "", index)
@@ -154,13 +246,26 @@ def reset_treeview_headings(tree, columns):
     for col in columns:
         tree.heading(col, text=col, command=lambda c=col: sort_treeview(tree, columns, c, False))
 
-def getSearchResults(parent, dataset, searchquery, searchtype, searchtree, columns, search_state):
-    # empties data from old queries
-    searchtree.delete(*searchtree.get_children())
-    # removes sort arrows from columns
-    reset_treeview_headings(searchtree, columns)
+def populate_search_treeview(tree, columns, results, search_state):
+    tree.delete(*tree.get_children())
+    reset_treeview_headings(tree,columns)
     search_state["records_by_id"] = {}
+    search_state["selected_records"] = []
 
+    record_results = {}
+    for result in results:
+        row = []
+        for col in columns:
+            val = result.get(col, "")
+            if col in ["Date of Admission", "Discharge Date"] and isinstance(val, datetime.date):
+                row.append(val.strftime("%d/%m/%Y"))
+            else:
+                row.append(val)
+        record_id = tree.insert("", tk.END, values=row)
+        record_results[record_id] = result
+    search_state["records_by_id"] = record_results
+
+def getSearchResults(parent, dataset, searchquery, searchtype, searchtree, columns, search_state):
     # checks a valid query was made
     if not searchquery or not searchtype or searchquery == "Enter Query" or searchtype == "Type":
         messagebox.showwarning("Invalid Search", "Please enter a search query and select a search type.", parent=parent)
@@ -170,23 +275,15 @@ def getSearchResults(parent, dataset, searchquery, searchtype, searchtree, colum
     searchresults = analysis.patient_search(dataset, searchquery, searchtype)
 
     # checks if there are no search results
-    if len(searchresults) <= 0:
+    if not searchresults:
         messagebox.showinfo("No results", f"No matching records found for {searchquery} in {searchtype}.", parent=parent)
+        search_state.pop("active_results", None)
+        populate_search_treeview(searchtree, columns, [], search_state)
         return
 
-    # displays search results
-    record_results = {}
-    for result in searchresults:
-        row = []
-        for col in columns:
-            if col in ["Date of Admission", "Discharge Date"]:
-                value = (result.get(col,"")).strftime("%d/%m/%Y")
-                row.append(value)
-            else: 
-                row.append(result.get(col, ""))
-        record_id = searchtree.insert("", tk.END, values=row)
-        record_results[record_id] = result
-    search_state["records_by_id"] = record_results
+    search_state["active_results"] = searchresults
+    populate_search_treeview(searchtree, columns, searchresults, search_state)
+    
 
 '''
 Creating Selected Window

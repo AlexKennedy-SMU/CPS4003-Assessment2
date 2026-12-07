@@ -164,6 +164,37 @@ def billing_per_day_of_stay(data: list[dict]):
         row["Billing per Day"] = billing_per_day
     return data
 
+def convert_to_date(date: str):
+    '''Converts date to datetime object'''
+    date = date.strip()
+    if not date:
+        return None
+    return datetime.datetime.strptime(date, "%d/%m/%Y").date()
+
+def filter_by_date_range(data: list[dict], date_field: str = "Date of Admission", start_date: str = "", end_date:str = ""):
+    '''Returns list of filtered data between the two dates'''
+
+    if not data:
+        return []
+
+    start_date = convert_to_date(start_date)
+    end_date = convert_to_date(end_date)
+
+    if start_date and end_date and start_date > end_date:
+        raise ValueError("Start date cannot be after end date.")
+
+    filtered = []
+    for row in data:
+        record_date = row.get(date_field)
+        if not isinstance(record_date, datetime.date):
+            continue
+        if start_date and record_date < start_date:
+            continue
+        if end_date and record_date > end_date:
+            continue
+        filtered.append(row)
+    return filtered
+
 
 
 def run():
