@@ -43,7 +43,7 @@ def create_search_window(window, dataset):
 
 
     searchtypes = ["Name","Age","Gender","Blood Type","Medical Condition","Date of Admission", "Doctor", "Hospital", "Insurance Provider",
-                   "Billing Amount", "Room Number", "Admission Type", "Discharge Date", "Medication", "Test Results", "Length of Stay", "Billing per Day"]
+                   "Billing Amount", "Room Number", "Admission Type", "Discharge Date", "Medication", "Test Results", "Length of Stay", "Billing per Day", "Admission Month"]
 
     searchtree = ttk.Treeview(searchresultsframe, columns=searchtypes, show="headings", selectmode="extended")
     searchtree.bind("<<TreeviewSelect>>", lambda _event: update_selected_button_visibility(searchtree, use_selected_button))
@@ -373,8 +373,8 @@ def create_visualisation_dropdowns(visualisationWindow, on_selection_change):
     controls_frame.pack(side=tk.TOP, anchor="w", padx=10, pady=(8,4))
 
     # options for dropdown fields for x axis and y axis
-    x_axis_options = ["Medical Condition", "Admission Type", "Gender", "Blood Type", "Medication", "Test Results"]
-    y_axis_options = ["Length of Stay", "Billing Amount", "Billing per Day", "Age"]
+    x_axis_options = ["Medical Condition", "Admission Type", "Gender", "Blood Type", "Medication", "Test Results", "Admission Month"]
+    y_axis_options = ["Length of Stay", "Billing Amount", "Billing per Day", "Age", "Record Count"]
     statistics_options = ["Mean", "Median", "Mode", "Minimum","Maximum","Standard deviation", "Range"]
     colour_options = ["blue","green","red","cyan","magenta","yellow", "deepskyblue"]
 
@@ -392,27 +392,53 @@ def create_visualisation_dropdowns(visualisationWindow, on_selection_change):
     colour_combo = ttk.Combobox(controls_frame, textvariable=opt_colour, values=colour_options, state="readonly", width=20)
 
     x_axis_combo.bind("<<ComboboxSelected>>", lambda _event: handle_combobox_change(on_selection_change, opt_x, opt_y, opt_stat, opt_colour))
-    y_axis_combo.bind("<<ComboboxSelected>>", lambda _event: handle_combobox_change(on_selection_change, opt_x, opt_y, opt_stat, opt_colour))
+    y_axis_combo.bind("<<ComboboxSelected>>", lambda _event: handle_y_axis_change(on_selection_change, opt_x, opt_y, opt_stat, opt_colour, stat_combo, colour_combo))
     stat_combo.bind("<<ComboboxSelected>>", lambda _event: handle_combobox_change(on_selection_change, opt_x, opt_y, opt_stat, opt_colour))
     colour_combo.bind("<<ComboboxSelected>>", lambda _event: handle_combobox_change(on_selection_change, opt_x, opt_y, opt_stat, opt_colour))
 
     x_axis_combo.pack(side=tk.LEFT, padx=(0,12))
     y_axis_combo.pack(side=tk.LEFT, padx=(0,12))
-    stat_combo.pack(side=tk.LEFT, padx=(0,12))
     colour_combo.pack(side=tk.LEFT)
 
     return opt_x, opt_y, opt_stat, opt_colour
+
+def handle_y_axis_change(on_selection_change, opt_x, opt_y, opt_stat, opt_colour, stat_combo, colour_combo):
+    update_statistic_combo_visibility(opt_y.get(), stat_combo, colour_combo)
+    on_selection_change(opt_x.get(), opt_y.get(), opt_stat.get(), opt_colour.get())
+
+def _get_frequency_series(dataset, category):
+    counts = analysis.frequency_analysis(dataset, category)
+    if category == "Admission Month":
+        items = sorted(counts.items(), key=lambda pair: pair[0])
+    else:
+        items = list(counts.items())
+    labels = []
+    values = []
+    for label, count in items:
+        labels.append(str(label))
+        values.append(count)
+
+    return labels, values
+
+def update_statistic_combo_visibility(y_axis_combo_value, stat_combo, colour_combo):
+    uses_statistics = bool(y_axis_combo_value) and y_axis_combo_value not in ("Select y-axis", "Record Count")
+    if uses_statistics:
+        if not stat_combo.winfo_manager():
+            stat_combo.pack(side=tk.LEFT, padx=(0,12), before=colour_combo)
+    else:
+        if stat_combo.winfo_manager():
+            stat_combo.pack_forget()
 
 def handle_selection_change(ax, canvas, dataset, category, metric, statistic, colour):
     update_visualisation(ax, canvas, dataset, category, metric, statistic, colour)
 
 def update_visualisation(ax, canvas, dataset, category, metric, statistic, colour):
     ax.clear()
-    criteria = (not category or not metric or not statistic or 
-                category == "Select x-axis" or metric == "Select y-axis" or statistic == "Select statistic")
+    criteria = (not category or not metric or 
+                category == "Select x-axis" or metric == "Select y-axis")
 
     if criteria:
-        ax.set_title("Select a category, a metric, and a statistic")
+        ax.set_title("Select a category and a metric")
         canvas.draw()
         return
 
@@ -421,22 +447,53 @@ def update_visualisation(ax, canvas, dataset, category, metric, statistic, colou
         canvas.draw()
         return
 
-    grouped_stats = analysis.numeric_by_field(dataset, category=category, metric=metric)
-    labels = []
-    averages = []
-    for group, stats in grouped_stats.items():
-        labels.append(group)
-        averages.append(stats[statistic])
+    if metric == "Record Count":
+        labels, values = _get_frequency_series(dataset, category)
+        title = f"Record Count by {category}"
+        y_label = "Number of Records"
+    else:
+        if not metric or not statistic or metric == "Select y-axis" or statistic == "Select statistic":
+            ax.set_title("Select a category, a metric, and a statistic")
+            canvas.draw()
+            return
 
-    statistic_label = _format_statistic_label(metric, statistic)
-    ax.set_title(f"{statistic_label} by {category}")
-    ax.set_ylabel(f"{statistic_label}")
+        grouped_stats = analysis.numeric_by_field(dataset, category=category, metric=metric)
+        labels = []
+        values = []
+        for group, stats in grouped_stats.items():
+            labels.append(group)
+            values.append(stats[statistic])
 
-    ax.bar(labels, averages, color=colour)
+        statistic_label = _format_statistic_label(metric, statistic)
+        title = f"{statistic_label} by {category}"
+        y_label = f"{statistic_label}"
 
+    positions = list(range(len(labels)))
+    if category == "Admission Month":
+        ax.plot(positions, values, color=colour, marker="o", markersize=3)
+    else:
+        ax.bar(labels, values, color=colour)
+    ax.set_title(title)
+    ax.set_ylabel(y_label)
     ax.set_xlabel(category)
-    ax.tick_params(axis="x", rotation=20)
+
+    if len(labels) > 12:
+        step = 6
+        tick_positions = []
+        tick_labels = []
+        for i in range(0, len(labels), step):
+            tick_positions.append(i)
+            tick_labels.append(labels[i])
+        ax.set_xticks(tick_positions)
+        ax.set_xticklabels(tick_labels, rotation=35, ha="right")
+    else:
+        ax.set_xticks(positions)
+        ax.set_xticklabels(labels, rotation=20, ha="right")
+
+
+    
     fig = ax.figure
+    fig.tight_layout()
     canvas.draw()
 
 def _format_statistic_label(metric, statistic):
@@ -448,6 +505,24 @@ def _format_statistic_label(metric, statistic):
         return f'Range of {metric}s'
     else:
         return f'{statistic} {metric}'
+
+'''
+Creating Dataset Summary Window 
+'''
+def create_dataset_summary_window(window, dataset):
+    datasetSummaryWindow = tk.Toplevel(master=window)
+    datasetSummaryWindow.title("Dataset Summary Menu")
+    datasetSummaryWindow.geometry("960x540")
+
+    title = tk.Label(datasetSummaryWindow, text= "Dataset Summary Window")
+    title.pack()
+
+
+    datasetSummaryWindow.grab_set()
+
+'''
+Assembling GUI
+'''
 
 def add_main_components(window, dataset):
     add_title_menu(window, dataset)
@@ -471,6 +546,10 @@ def add_title_menu(window, dataset):
     widgets["visualisationbutton"] = visualisationbutton
     visualisationbutton.config(text="Open Visualisation Menu", font=("Montserrat",12), command=lambda: create_visualisation_window(window, dataset))
     visualisationbutton.pack()
+    datasetsummarybutton = tk.Button(maincontentframe)
+    widgets["datasetsummarybutton"] = datasetsummarybutton
+    datasetsummarybutton.config(text="Open Dataset Summary Menu", font=("Montserrat",12), command=lambda: create_dataset_summary_window(window, dataset))
+    datasetsummarybutton.pack()
 
     footerframe = tk.Frame(window)
     footerframe.pack(side=tk.BOTTOM)

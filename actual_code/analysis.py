@@ -3,9 +3,13 @@ import statistics as stats
 import datetime 
 
 def open_full_data(filename):
-    data = open_csv(filename)
-    data = length_of_stay(data)
-    data = billing_per_day_of_stay(data)
+    '''Opens dataset with all additional fields added'''
+    with open("data_cleaning_log.txt", "a") as datalog:
+        data = open_csv(filename)
+        data = length_of_stay(data)
+        data = billing_per_day_of_stay(data)
+        data = add_admission_period(data, "Admission Month")
+        datalog.write(f"{datetime.datetime.now()}: Added length of stay, billing per day of stay, and admission period columns successfully.")
     return data
 
 def calculate_record_count(data: list[dict]):
@@ -72,6 +76,16 @@ def frequency_analysis(data: list[dict], dictkey: str):
         else:
             frequency_dict[row[dictkey]] = 1
     return frequency_dict
+
+def add_admission_period(data: list[dict], dictkey: str = "Admission Month"):
+    '''Adds an YYYY-MM admission period string to each record for frequency analysis'''
+    for row in data:
+        admission_date = row.get("Date of Admission")
+        if isinstance(admission_date, datetime.date):
+            row[dictkey] = admission_date.strftime("%Y-%m")
+        else:
+            row[dictkey] = "Unknown"
+    return data
 
 def query_confirm(searchquery: str, valuetocheck):
     '''Checks datatype of search data and changes query to match'''

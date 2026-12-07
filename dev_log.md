@@ -164,3 +164,7 @@ added button to display all records in search menu
 
 built export function to csv
 originally built in gui.py but moves to file_management.py as exporting is more file management
+
+added record count to visualisation menu
+
+started adding dataset summary window
