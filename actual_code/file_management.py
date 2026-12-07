@@ -1,6 +1,7 @@
 import csv
 import datetime
 import re
+from tkinter import messagebox
 
 # Fixes the "name" field of the dataset
 def name_fix(name):
@@ -74,7 +75,7 @@ def open_csv(filename):
                     if row["Discharge Date"] != date_converter(row["Discharge Date"]):
                         row["Discharge Date"] = date_converter(row["Discharge Date"])
                         record_log += f" Corrected ({row["Discharge Date"].strftime("%d/%m/%Y")})."
-                        
+
                     reformattedData.append(row)
                     error_log.write(f"{record_log}\n")
                 # outputs any errors in log instead of exiting program
@@ -83,6 +84,53 @@ def open_csv(filename):
     return reformattedData
 
 
+def _build_export_filepath(filename):
+    filename = filename.strip()
+    if not filename:
+        return ""
+    if filename.lower().endswith(".csv"):
+        return filename
+    return f"{filename}.csv"
+
+def _collect_export_fieldnames(dataset):
+    fieldnames = []
+    for record in dataset:
+        for key in record.keys():
+            if key not in fieldnames:
+                fieldnames.append(key)
+    return fieldnames
+
+def export_records_to_csv(selection_window, export_window, dataset, filename):
+    if not dataset:
+        messagebox.showwarning("No Data", "There are no selected records to export.", parent = export_window)
+        return
+
+    filepath = _build_export_filepath(filename)
+    if not filepath:
+        messagebox.showwarning("Missing File Name", "Please enter a file name before exporting", parent=export_window)
+        return
+
+    fieldnames = _collect_export_fieldnames(dataset)
+    try:
+        with open(filepath, "w", newline="", encoding="utf-8") as csvfile:
+            writer = csv.DictWriter(csvfile, fieldnames=fieldnames)
+            writer.writeheader()
+            for record in dataset:
+                formatted_row = {}
+                for col in fieldnames:
+                    val = record.get(col, "")
+                    if isinstance(val, datetime.date):
+                        formatted_row[col] = val.strftime("%d/%m/%Y")
+                    else:
+                        formatted_row[col] = val
+                writer.writerow(formatted_row)
+    except OSError as exc:
+        messagebox.showerror("Export Failed",f"Could not save CSV file:\n{exc}", parent=export_window)
+        return
+
+    messagebox.showinfo("Export Complete", f"Exported {len(dataset)} record(s) to {filepath}.", parent=export_window)
+    export_window.destroy()
+    selection_window.destroy()
             
 
 if __name__ == "__main__":

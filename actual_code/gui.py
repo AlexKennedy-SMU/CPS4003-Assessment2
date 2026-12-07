@@ -1,12 +1,12 @@
 import tkinter as tk
 import tkinter.ttk as ttk
 from tkinter import messagebox
-from matplotlib.backend_bases import key_press_handler
 from matplotlib.backends.backend_tkagg import FigureCanvasTkAgg, NavigationToolbar2Tk
 from matplotlib.figure import Figure
-import random
+from file_management import export_records_to_csv
 import analysis
 import datetime
+import csv
 
 widgets = {}
 
@@ -66,7 +66,7 @@ def create_search_window(window, dataset):
                     "active_results": []
                     }
 
-    searchButton = tk.Button(searchbarframe, text="Search", command=lambda: getSearchResults(searchWindow, dataset, searchEntryData.get(), searchcombodata.get(), searchtree, searchtypes, search_state))
+    searchButton = tk.Button(searchbarframe, text="Search", command=lambda: get_search_results(searchWindow, dataset, searchEntryData.get(), searchcombodata.get(), searchtree, searchtypes, search_state))
 
     filter_button = ttk.Menubutton(searchoptionsframe, text="Filter")
     filter_button.pack(side=tk.LEFT, pady=10)
@@ -140,8 +140,6 @@ def clear_date_filter(search_state, date_filter_state, tree, columns):
 
     restored_records = search_state.get("active_results", [])
     populate_search_treeview(tree, columns, restored_records, search_state)
-
-
 
 def prompt_and_apply_date_filter(parent, dataset, search_state, date_field, date_filter_state, tree, columns):
     dialog = tk.Toplevel(master=parent)
@@ -265,7 +263,7 @@ def populate_search_treeview(tree, columns, results, search_state):
         record_results[record_id] = result
     search_state["records_by_id"] = record_results
 
-def getSearchResults(parent, dataset, searchquery, searchtype, searchtree, columns, search_state):
+def get_search_results(parent, dataset, searchquery, searchtype, searchtree, columns, search_state):
     # checks a valid query was made
     if not searchquery or not searchtype or searchquery == "Enter Query" or searchtype == "Type":
         messagebox.showwarning("Invalid Search", "Please enter a search query and select a search type.", parent=parent)
@@ -300,7 +298,41 @@ def create_selected_window(window, dataset):
     visualisationoption = tk.Button(selectedWindow, text="Open Visualisation Menu", command=lambda: create_visualisation_window(selectedWindow, dataset))
     visualisationoption.pack()
 
+    exportoption = tk.Button(selectedWindow, text="Export Selected Data", command=lambda: create_export_window(selectedWindow, dataset))
+    exportoption.pack()
+
     selectedWindow.grab_set()
+
+'''
+Creating Export Window
+'''
+
+def create_export_window(window, dataset):
+    exportWindow = tk.Toplevel(master=window)
+    exportWindow.title(f"Exporting {len(dataset)} record(s)")
+    exportWindow.geometry("480x270")
+
+    exporttitle = tk.Label(exportWindow, text=f"Export Menu: exporting {len(dataset)} record(s)")
+
+    exportentry = tk.Frame(exportWindow)
+    fileprompt = tk.Label(exportentry, text="File name")
+    filename = tk.StringVar()
+    filenameentry = tk.Entry(exportentry, textvariable=filename)
+    fileend = tk.Label(exportentry, text=".csv")
+
+    exportbuttonframe = tk.Frame(exportWindow)
+    exportbutton = tk.Button(exportbuttonframe, text="Export as .csv", command=lambda: export_records_to_csv(window, exportWindow, dataset, filename.get()))
+
+    exporttitle.pack(side=tk.TOP)
+    exportentry.pack()
+    exportbuttonframe.pack()
+    fileprompt.pack(side=tk.LEFT)
+    filenameentry.pack(side=tk.LEFT)
+    fileend.pack(side=tk.LEFT)
+    exportbutton.pack()
+
+    exportWindow.grab_set()
+
 
 '''
 Creating Visualisation Window
@@ -380,7 +412,7 @@ def update_visualisation(ax, canvas, dataset, category, metric, statistic, colou
                 category == "Select x-axis" or metric == "Select y-axis" or statistic == "Select statistic")
 
     if criteria:
-        ax.set_title("Select both a category, a metric, and a statistic")
+        ax.set_title("Select a category, a metric, and a statistic")
         canvas.draw()
         return
 
@@ -396,24 +428,26 @@ def update_visualisation(ax, canvas, dataset, category, metric, statistic, colou
         labels.append(group)
         averages.append(stats[statistic])
 
+    statistic_label = _format_statistic_label(metric, statistic)
+    ax.set_title(f"{statistic_label} by {category}")
+    ax.set_ylabel(f"{statistic_label}")
+
     ax.bar(labels, averages, color=colour)
-    if statistic == "Mode":
-        ax.set_title(f'Modal {metric} by {category}')
-        ax.set_ylabel(f'Modal {metric}')
-    elif statistic == "Standard deviation":
-        ax.set_title(f'Standard deviation of {metric} by {category}')
-        ax.set_ylabel(f'Standard deviation of {metric}')
-    elif statistic == "Range":
-        ax.set_title(f'Range of {metric}s by {category}')
-        ax.set_ylabel(f'Range of {metric}s')
-    else:
-        ax.set_title(f'{statistic} {metric} by {category}')
-        ax.set_ylabel(f'{statistic} {metric}')
+
     ax.set_xlabel(category)
     ax.tick_params(axis="x", rotation=20)
     fig = ax.figure
     canvas.draw()
 
+def _format_statistic_label(metric, statistic):
+    if statistic == "Mode":
+        return f'Modal {metric}'
+    elif statistic == "Standard deviation":
+        return f'Standard deviation of {metric}'
+    elif statistic == "Range":
+        return f'Range of {metric}s'
+    else:
+        return f'{statistic} {metric}'
 
 def add_main_components(window, dataset):
     add_title_menu(window, dataset)
@@ -442,15 +476,19 @@ def add_title_menu(window, dataset):
     footerframe.pack(side=tk.BOTTOM)
     datasetstatus = tk.Label(footerframe, text=f"Dataset: {len(dataset)} records loaded.")
     widgets["datasetstatus"] = datasetstatus
-    with open("data_cleaning_log.txt", "r") as data_log:
-        skipped = 0
-        for entry in data_log:
-            if "Skipped" in entry:
-                skipped += 1
+    skipped = _count_skipped_records("data_cleaning_log.txt")
     skippedstatus = tk.Label(footerframe, text=f"{skipped} record(s) skipped.")
     
     datasetstatus.pack()
     skippedstatus.pack()
+
+def _count_skipped_records(log_path="data_cleaning_log.txt"):
+    with open(log_path, "r") as data_log:
+            skipped = 0
+            for entry in data_log:
+                if "Skipped" in entry:
+                    skipped += 1
+    return skipped
 
 '''
 Starting Program
