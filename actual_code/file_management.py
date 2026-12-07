@@ -43,10 +43,20 @@ def open_csv(filename):
             csvreader = csv.DictReader(csvfile)
             # loops through csv data and corrects each row
             for rowid, row in enumerate(csvreader, start=2):
+                record_log = f"{datetime.datetime.now()}: Cleaning: Row {rowid}: "
                 try:
-                    row["Name"] = name_fix(row["Name"])
-                    row["Age"] = int(row["Age"])
-                    row["Date of Admission"] = date_converter(row["Date of Admission"])
+                    if row["Name"] != name_fix(row["Name"]):
+                        row["Name"] = name_fix(row["Name"])
+                        record_log += f" Corrected ({row["Name"]})."
+
+                    if row["Age"] != int(row["Age"]):
+                        row["Age"] = int(row["Age"])
+                        record_log += f" Corrected ({row["Age"]})."
+
+                    if row["Date of Admission"] != date_converter(row["Date of Admission"]):
+                        row["Date of Admission"] = date_converter(row["Date of Admission"])
+                        record_log += f" Corrected ({row["Date of Admission"].strftime("%d/%m/%Y")})."
+
                     temp_billing_amount = float(row["Billing Amount"]
                                                 .replace("£","")
                                                 .replace(",","")
@@ -55,9 +65,18 @@ def open_csv(filename):
                         error_log.write(f"{datetime.datetime.now()}: Warning: Row {rowid}: Negative billing amount ({temp_billing_amount}). Skipped\n")
                         continue
                     row["Billing Amount"] = round(temp_billing_amount, 2)
-                    row["Room Number"] = int(row["Room Number"])
-                    row["Discharge Date"] = date_converter(row["Discharge Date"])
+                    record_log += f" Rounded ({row["Billing Amount"]})."
+
+                    if row["Room Number"] != int(row["Room Number"]):
+                        row["Room Number"] = int(row["Room Number"])
+                        record_log += f" Corrected ({row["Room Number"]})."
+
+                    if row["Discharge Date"] != date_converter(row["Discharge Date"]):
+                        row["Discharge Date"] = date_converter(row["Discharge Date"])
+                        record_log += f" Corrected ({row["Discharge Date"].strftime("%d/%m/%Y")})."
+                        
                     reformattedData.append(row)
+                    error_log.write(f"{record_log}\n")
                 # outputs any errors in log instead of exiting program
                 except ValueError as e:
                     error_log.write(f'{datetime.datetime.now()}: Error: Row {rowid}: Type conversion failed ({e}). Skipped.\n')

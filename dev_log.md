@@ -154,3 +154,7 @@ issue: when a user clicked on a column when a search hadnt been made, an arrow a
 fix: clear the arrow everytime a search is made and not apply arrows when a search hasnt been made
 
 added ability to select data from searches and make visualisations with them
+
+changed open_csv to give a more detailed log of opening file
+added basic dataset information to title page of gui
+started implementation of filter system

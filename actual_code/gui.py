@@ -10,14 +10,21 @@ import datetime
 
 widgets = {}
 
+'''
+Create main window
+'''
+
 def create_main_window():
     '''Creates main window'''
     window = tk.Tk()
     window.title("Healthcare Dashboard")
     window.geometry("960x540")
-    window.columnconfigure(0, weight=1)
     window.config(padx=10,pady=10)
     return window
+
+'''
+Create search window
+'''
 
 def create_search_window(window, dataset):
     '''Creates search window and allows search functionality'''
@@ -58,6 +65,10 @@ def create_search_window(window, dataset):
     search_state = {"records_by_id": {}}
 
     searchButton = tk.Button(searchbarframe, text="Search", command=lambda: getSearchResults(searchWindow, dataset, searchEntryData.get(), searchcombodata.get(), searchtree, searchtypes, search_state))
+
+    filter_button = ttk.Menubutton(searchoptionsframe, text="Filter")
+    filter_button.pack(side=tk.LEFT, pady=10)
+
 
     selectallvalue = tk.BooleanVar()
     selectcheckbox = tk.Checkbutton(searchoptionsframe, text="Select All", variable=selectallvalue, command=lambda: toggle_select_all(searchtree, selectallvalue))
@@ -177,17 +188,26 @@ def getSearchResults(parent, dataset, searchquery, searchtype, searchtree, colum
         record_results[record_id] = result
     search_state["records_by_id"] = record_results
 
+'''
+Creating Selected Window
+'''
+
 def create_selected_window(window, dataset):
     selectedWindow = tk.Toplevel(master=window)
     selectedWindow.title("Selection Menu")
     selectedWindow.geometry("480x270")
+
+    visualisationtitle = tk.Label(selectedWindow, text=f"Selection Menu: {len(dataset)} selected.")
+    visualisationtitle.pack()
 
     visualisationoption = tk.Button(selectedWindow, text="Open Visualisation Menu", command=lambda: create_visualisation_window(selectedWindow, dataset))
     visualisationoption.pack()
 
     selectedWindow.grab_set()
 
-    
+'''
+Creating Visualisation Window
+'''
 
 def create_visualisation_window(window, dataset):
     visualisationWindow = tk.Toplevel(master=window)
@@ -198,10 +218,10 @@ def create_visualisation_window(window, dataset):
     canvas = FigureCanvasTkAgg(fig, master= visualisationWindow)
     canvas.draw()
 
-    opt_x, opt_y, opt_stat = create_visualisation_dropdowns(
+    opt_x, opt_y, opt_stat, opt_colour = create_visualisation_dropdowns(
         visualisationWindow, 
-        on_selection_change=lambda category, metric, statistic: handle_selection_change(
-            ax, canvas, dataset, category, metric, statistic
+        on_selection_change=lambda category, metric, statistic, colour: handle_selection_change(
+            ax, canvas, dataset, category, metric, statistic, colour
         )
     )
 
@@ -210,52 +230,59 @@ def create_visualisation_window(window, dataset):
     toolbar.pack(side=tk.BOTTOM, fill=tk.X)
     canvas.get_tk_widget().pack(fill=tk.BOTH, expand=True)
 
-    update_visualisation(ax, canvas, dataset, opt_x.get(), opt_y.get(), opt_stat.get())
+    update_visualisation(ax, canvas, dataset, opt_x.get(), opt_y.get(), opt_stat.get(), opt_colour.get())
 
     visualisationWindow.grab_set()
 
-    return opt_x, opt_y, opt_stat
+    return opt_x, opt_y, opt_stat, opt_colour
 
-def handle_combobox_change(on_selection_change, opt_x, opt_y, opt_stat):
-    on_selection_change(opt_x.get(), opt_y.get(), opt_stat.get())
+def handle_combobox_change(on_selection_change, opt_x, opt_y, opt_stat, opt_colour):
+    on_selection_change(opt_x.get(), opt_y.get(), opt_stat.get(), opt_colour.get())
 
 def create_visualisation_dropdowns(visualisationWindow, on_selection_change):
     controls_frame = tk.Frame(visualisationWindow)
     controls_frame.pack(side=tk.TOP, anchor="w", padx=10, pady=(8,4))
 
     # options for dropdown fields for x axis and y axis
-    x_axis_options = ["Medical Condition", "Admission Type", "Gender"]
-    y_axis_options = ["Length of Stay", "Billing Amount"]
+    x_axis_options = ["Medical Condition", "Admission Type", "Gender", "Blood Type", "Medication", "Test Results"]
+    y_axis_options = ["Length of Stay", "Billing Amount", "Billing per Day", "Age"]
     statistics_options = ["Mean", "Median", "Mode", "Minimum","Maximum","Standard deviation", "Range"]
+    colour_options = ["blue","green","red","cyan","magenta","yellow", "deepskyblue"]
 
 
     # variables storing current dropdown selections
     opt_x = tk.StringVar(value="Select x-axis")
     opt_y = tk.StringVar(value="Select y-axis")
     opt_stat = tk.StringVar(value="Select statistic")
+    opt_colour = tk.StringVar(value="deepskyblue")
 
 
     x_axis_combo = ttk.Combobox(controls_frame, textvariable=opt_x, values=x_axis_options,state="readonly",width=20)
     y_axis_combo = ttk.Combobox(controls_frame, textvariable=opt_y, values=y_axis_options,state="readonly",width=20)
     stat_combo = ttk.Combobox(controls_frame, textvariable=opt_stat, values=statistics_options,state="readonly", width=20)
+    colour_combo = ttk.Combobox(controls_frame, textvariable=opt_colour, values=colour_options, state="readonly", width=20)
 
-    x_axis_combo.bind("<<ComboboxSelected>>", lambda _event: handle_combobox_change(on_selection_change, opt_x, opt_y, opt_stat))
-    y_axis_combo.bind("<<ComboboxSelected>>", lambda _event: handle_combobox_change(on_selection_change, opt_x, opt_y, opt_stat))
-    stat_combo.bind("<<ComboboxSelected>>", lambda _event: handle_combobox_change(on_selection_change, opt_x, opt_y, opt_stat))
+    x_axis_combo.bind("<<ComboboxSelected>>", lambda _event: handle_combobox_change(on_selection_change, opt_x, opt_y, opt_stat, opt_colour))
+    y_axis_combo.bind("<<ComboboxSelected>>", lambda _event: handle_combobox_change(on_selection_change, opt_x, opt_y, opt_stat, opt_colour))
+    stat_combo.bind("<<ComboboxSelected>>", lambda _event: handle_combobox_change(on_selection_change, opt_x, opt_y, opt_stat, opt_colour))
+    colour_combo.bind("<<ComboboxSelected>>", lambda _event: handle_combobox_change(on_selection_change, opt_x, opt_y, opt_stat, opt_colour))
 
     x_axis_combo.pack(side=tk.LEFT, padx=(0,12))
     y_axis_combo.pack(side=tk.LEFT, padx=(0,12))
-    stat_combo.pack(side=tk.LEFT)
+    stat_combo.pack(side=tk.LEFT, padx=(0,12))
+    colour_combo.pack(side=tk.LEFT)
 
-    return opt_x, opt_y, opt_stat
+    return opt_x, opt_y, opt_stat, opt_colour
 
-def handle_selection_change(ax, canvas, dataset, category, metric, statistic):
-    update_visualisation(ax, canvas, dataset, category, metric, statistic)
+def handle_selection_change(ax, canvas, dataset, category, metric, statistic, colour):
+    update_visualisation(ax, canvas, dataset, category, metric, statistic, colour)
 
-def update_visualisation(ax, canvas, dataset, category, metric, statistic):
+def update_visualisation(ax, canvas, dataset, category, metric, statistic, colour):
     ax.clear()
+    criteria = (not category or not metric or not statistic or 
+                category == "Select x-axis" or metric == "Select y-axis" or statistic == "Select statistic")
 
-    if not category or not metric or not statistic or category == "Select x-axis" or metric == "Select y-axis" or statistic == "Select statistic":
+    if criteria:
         ax.set_title("Select both a category, a metric, and a statistic")
         canvas.draw()
         return
@@ -272,10 +299,7 @@ def update_visualisation(ax, canvas, dataset, category, metric, statistic):
         labels.append(group)
         averages.append(stats[statistic])
 
-    colors = ["b","g","r","c","m","y"]
-    barcolor = random.choice(colors)
-
-    ax.bar(labels, averages, color=barcolor)
+    ax.bar(labels, averages, color=colour)
     if statistic == "Mode":
         ax.set_title(f'Modal {metric} by {category}')
         ax.set_ylabel(f'Modal {metric}')
@@ -298,21 +322,42 @@ def add_main_components(window, dataset):
     add_title_menu(window, dataset)
 
 def add_title_menu(window, dataset):
+
     titleframe = tk.Frame(window)
-    titleframe.grid(row=0, column=0)
+    titleframe.pack(side=tk.TOP)
     title = tk.Label(titleframe)
     widgets["title"] = title
     title.config(text="Healthcare Dashboard Main Menu", font=("Montserrat", 20))
-    title.grid(row=0, column=0)
-    searchbutton = tk.Button(titleframe)
+    title.pack()
+
+    maincontentframe = tk.Frame(window)
+    maincontentframe.pack()
+    searchbutton = tk.Button(maincontentframe)
     widgets["searchbutton"] = searchbutton
-    searchbutton.config(text="Search data", font=("Montserrat",12), command=lambda: create_search_window(titleframe, dataset))
-    searchbutton.grid(row=1, column=0)
-    visualisationbutton = tk.Button(titleframe)
+    searchbutton.config(text="Search data", font=("Montserrat",12), command=lambda: create_search_window(window, dataset))
+    searchbutton.pack()
+    visualisationbutton = tk.Button(maincontentframe)
     widgets["visualisationbutton"] = visualisationbutton
-    visualisationbutton.config(text="Open Visualisation Menu", font=("Montserrat",12), command=lambda: create_visualisation_window(titleframe, dataset))
-    visualisationbutton.grid(row=2, column=0)
+    visualisationbutton.config(text="Open Visualisation Menu", font=("Montserrat",12), command=lambda: create_visualisation_window(window, dataset))
+    visualisationbutton.pack()
+
+    footerframe = tk.Frame(window)
+    footerframe.pack(side=tk.BOTTOM)
+    datasetstatus = tk.Label(footerframe, text=f"Dataset: {len(dataset)} records loaded.")
+    widgets["datasetstatus"] = datasetstatus
+    with open("data_cleaning_log.txt", "r") as data_log:
+        skipped = 0
+        for entry in data_log:
+            if "Skipped" in entry:
+                skipped += 1
+    skippedstatus = tk.Label(footerframe, text=f"{skipped} record(s) skipped.")
     
+    datasetstatus.pack()
+    skippedstatus.pack()
+
+'''
+Starting Program
+'''  
 
 def run():
     window = create_main_window()
