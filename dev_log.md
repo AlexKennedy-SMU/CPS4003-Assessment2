@@ -168,3 +168,6 @@ originally built in gui.py but moves to file_management.py as exporting is more 
 added record count to visualisation menu
 
 started adding dataset summary window
+finished adding dataset summary window
+
+added protections against empty string dataset file names

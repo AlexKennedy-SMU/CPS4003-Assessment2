@@ -6,6 +6,8 @@ def open_full_data(filename):
     '''Opens dataset with all additional fields added'''
     with open("data_cleaning_log.txt", "a") as datalog:
         data = open_csv(filename)
+        if not data:
+            return
         data = length_of_stay(data)
         data = billing_per_day_of_stay(data)
         data = add_admission_period(data, "Admission Month")
@@ -79,6 +81,8 @@ def frequency_analysis(data: list[dict], dictkey: str):
 
 def add_admission_period(data: list[dict], dictkey: str = "Admission Month"):
     '''Adds an YYYY-MM admission period string to each record for frequency analysis'''
+    if not data:
+        return 
     for row in data:
         admission_date = row.get("Date of Admission")
         if isinstance(admission_date, datetime.date):
@@ -137,6 +141,8 @@ def patient_search(data: list[dict], searchquery: str, searchtype: str):
 
 def length_of_stay(data: list[dict]):
     '''Calculates length of stay in days for each record and adds it to each record'''
+    if not data:
+        return
     for row in data:
         date_admission = row["Date of Admission"]
         date_discharge = row["Discharge Date"]
@@ -168,6 +174,8 @@ def numeric_by_field(data: list[dict], category: str, metric: str):
 
 def billing_per_day_of_stay(data: list[dict]):
     '''Calculates billing per day of stay in days for each record and adds it to each record'''
+    if not data:
+        return
     for row in data:
         total_billing = row["Billing Amount"]
         length_of_stay = row["Length of Stay"]

@@ -218,6 +218,13 @@ def _treeview_sort_key(tree, col, item):
             return (0, datetime.datetime.strptime(raw_val.strip(), "%d/%m/%Y").date())
         except ValueError:
             return (1, raw_val)
+    if col != "Metric":
+        if raw_val in ("", "N/A", "-"):
+            return (2, 0.0)
+        try:
+            return (0, float(raw_val))
+        except ValueError:
+            return (1, raw_val)
     return (0, raw_val)
 
 def sort_treeview(tree, columns, col, descending):
@@ -300,6 +307,9 @@ def create_selected_window(window, dataset):
 
     exportoption = tk.Button(selectedWindow, text="Export Selected Data", command=lambda: create_export_window(selectedWindow, dataset))
     exportoption.pack()
+
+    datasetsummaryoption = tk.Button(selectedWindow, text="Open Data Summary Menu", command=lambda: create_dataset_summary_window(selectedWindow, dataset))
+    datasetsummaryoption.pack()
 
     selectedWindow.grab_set()
 
@@ -514,11 +524,96 @@ def create_dataset_summary_window(window, dataset):
     datasetSummaryWindow.title("Dataset Summary Menu")
     datasetSummaryWindow.geometry("960x540")
 
-    title = tk.Label(datasetSummaryWindow, text= "Dataset Summary Window")
+    headerframe = tk.Frame(datasetSummaryWindow)
+    headerframe.pack(side=tk.TOP)
+    title = tk.Label(headerframe, text= "Dataset Summary")
     title.pack()
+
+    recordcount = tk.Label(headerframe, text=f"Total Records: {len(dataset)}")
+    recordcount.pack()
+
+    tableframe = tk.Frame(datasetSummaryWindow)
+    tableframe.pack(side=tk.TOP)
+
+    columns = ["Metric", "Mean","Median","Mode","Minimum","Maximum","Standard deviation","Range"]
+
+    summarytree = ttk.Treeview(tableframe, columns=columns, show="headings", height=8)
+
+    for col in columns:
+        summarytree.heading(col, text=col, command=lambda c=col: sort_treeview(summarytree, columns, c, False))
+        if col == "Metric":
+            width= 190
+            anchor = tk.W
+        elif col == "Standard deviation":
+            width = 135
+            anchor = tk.E
+        else:
+            width = 100
+            anchor = tk.E
+        summarytree.column(col, width=width, anchor=anchor)
+
+    vscroll = ttk.Scrollbar(tableframe, orient="vertical", command=summarytree.yview)
+    hscroll = ttk.Scrollbar(tableframe, orient="horizontal", command=summarytree.xview)
+    summarytree.configure(yscrollcommand=vscroll.set, xscrollcommand=hscroll.set)
+
+    vscroll.pack(side=tk.RIGHT, fill=tk.Y)
+    hscroll.pack(side=tk.BOTTOM, fill=tk.X)
+    summarytree.pack(side=tk.LEFT, fill=tk.BOTH, expand=True)
+
+    _populate_summary_tree(summarytree, dataset)
+
 
 
     datasetSummaryWindow.grab_set()
+
+def _format_summary_value(value):
+    if value is None:
+        return "N/A"
+    if isinstance(value, float):
+        return f'{value:.2f}'
+    return str(value)
+
+def extract_metric_values(dataset, metric):
+    values = []
+    for row in dataset:
+        value = row.get(metric)
+        if isinstance(value, (int, float)):
+            values.append(value)
+        elif value is not None and value != "":
+            try:
+                values.append(float(value))
+            except (TypeError, ValueError):
+                pass
+    return values
+
+def _populate_summary_tree(tree, dataset):
+    for item in tree.get_children():
+        tree.delete(item)
+
+    if not dataset:
+        tree.insert("", tk.END, values=("No data loaded", "-", "-", "-", "-", "-", "-", "-"))
+        return
+
+    metrics = [
+        ("Length of Stay", "Length of Stay (days)"),
+        ("Billing Amount", "Billing Amount (£)"),
+        ("Billing per Day", "Billing per Day (£/day)"),
+        ("Age", "Age (years)")
+    ]
+    stat_keys = ["Mean","Median","Mode","Minimum","Maximum","Standard deviation","Range"]
+
+    for metric_key, metric_label in metrics:
+        values = extract_metric_values(dataset, metric_key)
+        numeric_stats = analysis.calculate_numeric_statistics(values)
+
+        if numeric_stats is None:
+            row_values = [metric_label] + ["N/A"] * len(stat_keys)
+        else:
+            row_values = [metric_label]
+            for stat_key in stat_keys:
+                row_values.append(_format_summary_value(numeric_stats.get(stat_key)))
+        tree.insert("", tk.END, values=tuple(row_values))
+
 
 '''
 Assembling GUI
@@ -553,10 +648,17 @@ def add_title_menu(window, dataset):
 
     footerframe = tk.Frame(window)
     footerframe.pack(side=tk.BOTTOM)
-    datasetstatus = tk.Label(footerframe, text=f"Dataset: {len(dataset)} records loaded.")
+    if not dataset:
+        datasetstatus = tk.Label(footerframe, text=f"Dataset: No records loaded.")
+        datasetstatus.pack()
+        messagebox.showerror("No Dataset Loaded","No Dataset has been loaded.\nExiting the Program", parent=window)
+        window.destroy()
+        return
+    else:
+        datasetstatus = tk.Label(footerframe, text=f"Dataset: {len(dataset)} records loaded.")
+        skipped = _count_skipped_records("data_cleaning_log.txt")
+        skippedstatus = tk.Label(footerframe, text=f"{skipped} record(s) skipped.")
     widgets["datasetstatus"] = datasetstatus
-    skipped = _count_skipped_records("data_cleaning_log.txt")
-    skippedstatus = tk.Label(footerframe, text=f"{skipped} record(s) skipped.")
     
     datasetstatus.pack()
     skippedstatus.pack()
