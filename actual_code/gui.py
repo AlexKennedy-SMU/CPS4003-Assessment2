@@ -114,8 +114,6 @@ def apply_date_filter_dialog(dialog, dataset, search_state, date_field, from_var
     end_str = to_var.get().strip()
     source = search_state.get("active_results") or dataset
 
-    print("raw from:", repr(from_var.get()), "raw to", repr(to_var.get()))
-
     try:
         filtered = analysis.filter_by_date_range(source, date_field, start_str, end_str)
     except ValueError as exc:
@@ -519,6 +517,7 @@ def _format_statistic_label(metric, statistic):
 '''
 Creating Dataset Summary Window 
 '''
+
 def create_dataset_summary_window(window, dataset):
     datasetSummaryWindow = tk.Toplevel(master=window)
     datasetSummaryWindow.title("Dataset Summary Menu")

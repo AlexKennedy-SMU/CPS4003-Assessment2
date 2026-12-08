@@ -171,3 +171,14 @@ started adding dataset summary window
 finished adding dataset summary window
 
 added protections against empty string dataset file names
+
+wrote tests for most functions
+(.venv) PS C:\Users\light\Documents\GitHub Repos\CPS4003-Assessment2\actual_code> python -m pytest tests.py
+============================================================================================== test session starts ==============================================================================================
+platform win32 -- Python 3.15.2, pytest-9.2.0, pluggy-1.7.0
+rootdir: C:\Users\light\Documents\GitHub Repos\CPS4003-Assessment2\actual_code
+collected 19 items                                                                                                                                                                                               
+
+tests.py ...................                                                                                                                                                                               [100%]
+
+============================================================================================== 19 passed in 0.10s ===============================================================================================

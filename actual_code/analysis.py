@@ -14,9 +14,6 @@ def open_full_data(filename):
         datalog.write(f"{datetime.datetime.now()}: Added length of stay, billing per day of stay, and admission period columns successfully.")
     return data
 
-def calculate_record_count(data: list[dict]):
-    return len(data)
-
 def calculate_numeric_list(data: list[dict], dictkey: str):
     '''Generates numeric_list for use in calculate_numeric_statistics based on dataset'''
     if len(data) > 1:
@@ -323,20 +320,3 @@ def summarise_data_quality(data: list[dict]):
         "discharge_before_admission": discharge_before_admission,
         "zero_billing_count": zero_billing_count
     }
-
-
-def run():
-    csvfile = "healthcare_dataset.csv"
-    patient_data = open_full_data(csvfile)
-    print(calculate_record_count(patient_data))
-    age_data = calculate_numeric_list(patient_data, "Age")
-    print(calculate_numeric_statistics(age_data))
-    billing_data = calculate_numeric_list(patient_data, "Billing Amount")
-    print(calculate_numeric_statistics(billing_data))
-    stay_data = calculate_numeric_list(patient_data, "Length of Stay")
-    print(calculate_numeric_statistics(stay_data))
-    # print(patient_search(patient_data, "david", "Name"))
-
-
-if __name__ == "__main__":
-    run()
