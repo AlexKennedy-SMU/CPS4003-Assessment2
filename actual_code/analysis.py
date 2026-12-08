@@ -217,6 +217,112 @@ def filter_by_date_range(data: list[dict], date_field: str = "Date of Admission"
         filtered.append(row)
     return filtered
 
+def identify_numeric_outliers(data: list[dict], metric: str, iqr_multiplier: float = 1.5):
+    '''Identifies records with extreme numeric values for "metric" using the IQR rule'''
+    if not data or iqr_multiplier <= 0:
+        return {
+            "metric": metric,
+            "lower_bound": None,
+            "upper_bound": None,
+            "outlier_count": 0,
+            "outliers": []
+        }
+
+    valid_pairs = []
+    for index, row in enumerate(data):
+        val = row.get(metric)
+        if isinstance(val, (int, float)) and not isinstance(val, bool):
+            valid_pairs.append((index, float(val), row))
+
+    if len(valid_pairs) < 4:
+        return {
+            "metric": metric,
+            "lower_bound": None,
+            "upper_bound": None,
+            "outlier_count": 0,
+            "outliers": []
+        }
+
+    sorted_vals = []
+    for pair in valid_pairs:
+        sorted_vals.append(pair[1])
+    sorted_vals.sort()
+
+    mid = len(sorted_vals) // 2
+    lower_half = sorted_vals[:mid]
+    if len(sorted_vals) % 2 == 0:
+        upper_half = sorted_vals[mid:]
+    else:
+        upper_half = sorted_vals[mid + 1:]
+
+    q1 = stats.median(lower_half)
+    q3 = stats.median(upper_half)
+    iqr = q3 - q1
+    lower_bound = q1 - (iqr_multiplier * iqr)
+    upper_bound = q3 + (iqr_multiplier * iqr)
+
+    outliers = []
+    for row_index, num_val, row in valid_pairs:
+        if num_val < lower_bound or num_val > upper_bound:
+            if num_val > upper_bound:
+                direction = "High"
+            else:
+                direction = "Low"
+            outliers.append({
+                "row_index": row_index,
+                "name": row.get("Name", "Unknown"),
+                "metric": metric,
+                "value": num_val,
+                "direction": direction,
+                "record": row
+            })
+
+    return {
+        "metric": metric,
+        "lower_bound": round(lower_bound, 2),
+        "upper_bound": round(upper_bound, 2),
+        "outlier_count": len(outliers),
+        "outliers": outliers
+    }
+
+def summarise_data_quality(data: list[dict]):
+    '''Returns basic completeness, date order, and zero billing checks for data'''
+    if not data:
+        return {
+            "total_records": 0,
+            "missing_field_counts": {},
+            "discharge_before_admission": 0,
+            "zero_billing_count": 0
+        }
+
+    required_fields = ["Name","Age","Gender","Blood Type","Medical Condition", "Date of Admission", "Discharge Date", "Billing Amount"]
+    missing_counts = {}
+    for field in required_fields:
+        missing_counts[field] = 0
+
+    discharge_before_admission = 0
+    zero_billing_count = 0
+
+    for row in data:
+        for field in required_fields:
+            val = row.get(field)
+            if val is None or (isinstance(val, str) and not val.strip()):
+                missing_counts[field] += 1
+        adm = row.get("Date of Admission")
+        dis = row.get("Discharge Date")
+        if isinstance(adm, datetime.date) and isinstance(dis, datetime.date) and dis < adm:
+            discharge_before_admission += 1
+
+        billing = row.get("Billing Amount")
+        if isinstance(billing, (int, float)) and not isinstance(billing, bool) and billing == 0:
+            zero_billing_count += 1
+
+    return {
+        "total_records": len(data),
+        "missing_field_counts": missing_counts,
+        "discharge_before_admission": discharge_before_admission,
+        "zero_billing_count": zero_billing_count
+    }
 
 
 def run():
