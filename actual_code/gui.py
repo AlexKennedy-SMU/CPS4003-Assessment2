@@ -561,6 +561,13 @@ def create_dataset_summary_window(window, dataset):
 
     _populate_summary_tree(summarytree, dataset)
 
+    diagnosticframe = tk.LabelFrame(datasetSummaryWindow, text="Data Quality and Outlier Check (IQR)", padx=10, pady=6)
+    diagnosticframe.pack(side=tk.TOP, fill=tk.X, padx=10, pady=(8,4))
+
+    diagnostictext = _format_quality_and_outliers(dataset)
+    diagnosticlabel = tk.Label(diagnosticframe, text=diagnostictext, justify=tk.LEFT, anchor="w")
+    diagnosticlabel.pack(side=tk.LEFT, fill=tk.X)
+
 
 
     datasetSummaryWindow.grab_set()
@@ -612,6 +619,42 @@ def _populate_summary_tree(tree, dataset):
             for stat_key in stat_keys:
                 row_values.append(_format_summary_value(numeric_stats.get(stat_key)))
         tree.insert("", tk.END, values=tuple(row_values))
+
+def _format_quality_and_outliers(dataset):
+    if not dataset:
+        return "Data Quality and Outliers: No data loaded."
+
+    quality = analysis.summarise_data_quality(dataset)
+    lines = []
+    lines.append(
+        f"Discharge Before Admission: {quality.get("dischange_before_admission", 0)} | "
+        f"Zero Billing Records: {quality.get("zero_billing_count", 0)}"
+    )
+
+    missing_parts = []
+    missing_counts = quality.get("missing_field_counts", {})
+    for field, count in missing_counts.items():
+        if count > 0:
+            missing_counts.append(f"{field}: {count}")
+    if missing_parts:
+        lines.append("Missing / Blank Fields -> " + ", ".join(missing_parts))
+    else:
+        lines.append("Missing / Blank Fields -> None detected")
+
+    outlier_metrics = ["Billing Amount", "Length of Stay", "Age"]
+    for metric in outlier_metrics:
+        outlier_info = analysis.identify_numeric_outliers(dataset, metric)
+        count = outlier_info.get("outlier_count", 0)
+        low_bound = outlier_info.get("lower_bound")
+        high_bound = outlier_info.get("upper_bound")
+        if low_bound is not None and high_bound is not None:
+            lines.append(
+                f"{metric} Outliers (IQR): {count} "
+                f"(bounds: {low_bound} to {high_bound})"
+            )
+        else:
+            lines.append(f"{metric} Outliers (IQR): {count} (insufficient data for bounds)")
+    return "\n".join(lines)
 
 
 '''

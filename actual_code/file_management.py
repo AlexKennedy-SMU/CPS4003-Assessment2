@@ -135,8 +135,3 @@ def export_records_to_csv(selection_window, export_window, dataset, filename):
     messagebox.showinfo("Export Complete", f"Exported {len(dataset)} record(s) to {filepath}.", parent=export_window)
     export_window.destroy()
     selection_window.destroy()
-            
-
-if __name__ == "__main__":
-    csvfile = "healthcare_dataset.csv"
-    data = open_csv(csvfile)
