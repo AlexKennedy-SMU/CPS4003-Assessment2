@@ -627,7 +627,7 @@ def _format_quality_and_outliers(dataset):
     quality = analysis.summarise_data_quality(dataset)
     lines = []
     lines.append(
-        f"Discharge Before Admission: {quality.get("dischange_before_admission", 0)} | "
+        f"Discharge Before Admission: {quality.get("discharge_before_admission", 0)} | "
         f"Zero Billing Records: {quality.get("zero_billing_count", 0)}"
     )
 
@@ -635,7 +635,7 @@ def _format_quality_and_outliers(dataset):
     missing_counts = quality.get("missing_field_counts", {})
     for field, count in missing_counts.items():
         if count > 0:
-            missing_counts.append(f"{field}: {count}")
+            missing_parts.append(f"{field}: {count}")
     if missing_parts:
         lines.append("Missing / Blank Fields -> " + ", ".join(missing_parts))
     else:

@@ -1,6 +1,6 @@
 import datetime
 import pytest
-from file_management import name_fix, date_converter, open_csv
+from file_management import name_fix, date_converter, open_csv, _build_export_filepath, _collect_export_fieldnames
 import analysis
 
 @pytest.fixture
@@ -159,6 +159,63 @@ def test_filter_by_date_range(sample_records):
 
     with pytest.raises(ValueError):
         analysis.filter_by_date_range(sample_records, "Date of Admission", "28/02/2024", "01/02/2024")
+
+# analysis.py edge cases
+
+# date and filtering
+
+def test_convert_to_date_valid_and_blank():
+    assert analysis.convert_to_date("15/06/2024") == datetime.date(2024, 6, 15)
+    assert analysis.convert_to_date("  ") is None
+
+@pytest.mark.parametrize("bad_date", ["2024-06-15", "32/01/2024", "not-a-date"])
+def test_convert_to_date_invalid_raises(bad_date):
+    with pytest.raises(ValueError):
+        analysis.convert_to_date(bad_date)
+
+def test_filter_by_date_range_boundary_and_no_matches(sample_records):
+    # inclusive boundary check on date of admission
+    exact_day = analysis.filter_by_date_range(sample_records, "Date of Admission", "10/01/2024", "10/01/2024")
+    assert len(exact_day) == 1
+    assert exact_day[0]["Name"] == "John Smith"
+
+    # Valid range with no matching records returns empty list
+    no_hits = analysis.filter_by_date_range(sample_records, "Date of Admission", "01/01/2020", "31/12/2020")
+    assert no_hits == []
+
+# search and grouping
+
+def test_patient_search_numeric_and_missing_query(sample_records):
+    age_hits = analysis.patient_search(sample_records, "45", "Age")
+    assert len(age_hits) == 1
+    assert age_hits[0]["Name"] == "John Smith"
+
+    blank_hits = analysis.patient_search(sample_records, "     ", "Name")
+    assert blank_hits == []
+
+def test_numeric_by_field_grouping(sample_records):
+    enriched = analysis.length_of_stay(sample_records)
+    enriched = analysis.billing_per_day_of_stay(enriched)
+    grouped = analysis.numeric_by_field(enriched, "Medical Condition", "Billing Amount")
+
+    assert "Diabetes" in grouped
+    assert "Asthma" in grouped
+    assert grouped["Diabetes"]["Minimum"] == 2000.0
+    assert grouped["Diabetes"]["Maximum"] == 4500.0
+
+# data loading, error conditions and export helpers
+def test_open_full_data_missing_returns_none():
+    result = analysis.open_full_data("definitely_missing_dataset.csv")
+    assert result is None
+
+def test_export_helpers_formatting(sample_records):
+    assert _build_export_filepath("  report_out  ") == "report_out.csv"
+    assert _build_export_filepath("report_out.csv") == "report_out.csv"
+    assert _build_export_filepath("     ") == ""
+
+    cols = _collect_export_fieldnames(sample_records)
+    assert "Name" in cols
+    assert "Billing Amount" in cols
 
 # Advanced extension tests
 

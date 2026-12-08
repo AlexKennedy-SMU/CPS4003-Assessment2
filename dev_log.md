@@ -182,3 +182,52 @@ collected 19 items
 tests.py ...................                                                                                                                                                                               [100%]
 
 ============================================================================================== 19 passed in 0.10s ===============================================================================================
+
+added more tests
+(.venv) PS C:\Users\light\Documents\GitHub Repos\CPS4003-Assessment2\actual_code> python -m pytest tests.py
+============================================================================================== test session starts ==============================================================================================
+platform win32 -- Python 3.15.2, pytest-9.2.0, pluggy-1.7.0
+rootdir: C:\Users\light\Documents\GitHub Repos\CPS4003-Assessment2\actual_code
+collected 0 items / 1 error                                                                                                                                                                                      
+
+==================================================================================================== ERRORS =====================================================================================================
+___________________________________________________________________________________________ ERROR collecting tests.py ___________________________________________________________________________________________
+In tests.py::test_convert_to_date_invalid_raises: function uses no argument 'bad date'
+============================================================================================ short test summary info ============================================================================================
+ERROR tests.py - Failed: In tests.py::test_convert_to_date_invalid_raises: function uses no argument 'bad date'
+!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!! Interrupted: 1 error during collection !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
+=============================================================================================== 1 error in 0.16s ================================================================================================
+fix: changed "bad date" to "bad_date"
+
+
+(.venv) PS C:\Users\light\Documents\GitHub Repos\CPS4003-Assessment2\actual_code> python -m pytest tests.py
+============================================================================================== test session starts ==============================================================================================
+platform win32 -- Python 3.15.2, pytest-9.2.0, pluggy-1.7.0
+rootdir: C:\Users\light\Documents\GitHub Repos\CPS4003-Assessment2\actual_code
+collected 28 items                                                                                                                                                                                               
+
+tests.py .....................F......                                                                                                                                                                      [100%]
+
+=================================================================================================== FAILURES ====================================================================================================
+_________________________________________________________________________________ test_patient_search_numeric_and_missing_query _________________________________________________________________________________
+
+sample_records = [{'Name': 'John Smith', 'Age': 45, 'Gender': 'Male', 'Blood Type': 'O+', ...}, {'Name': 'Jane Doe', 'Age': 30, 'Gender': 'Female', 'Blood Type': 'A-', ...}, {'Name': 'Alice Brown', 'Age': 60, 'Gender': 'Female', 'Blood Type': 'B+', ...}]
+
+    def test_patient_search_numeric_and_missing_query(sample_records):
+        age_hits = analysis.patient_search(sample_records, "45", "Age")
+        assert len(age_hits) == 1
+        assert age_hits[0]["Name"] == "John Smith"
+    
+        blank_hits = analysis.patient_search(sample_records, "45", "Age")
+>       assert blank_hits == []
+E       AssertionError: assert [{'Name': 'Jo...': 'O+', ...}] == []
+E         
+E         Left contains one more item: {'Name': 'John Smith', 'Age': 45, 'Gender': 'Male', 'Blood Type': 'O+', ...}
+E         Use -v to get more diff
+
+tests.py:194: AssertionError
+============================================================================================ short test summary info ============================================================================================
+FAILED tests.py::test_patient_search_numeric_and_missing_query - AssertionError: assert [{'Name': 'Jo...': 'O+', ...}] == []
+========================================================================================= 1 failed, 27 passed in 0.17s ==========================================================================================
+problem: I was running the same test twice and expecting it to give two different responses
+fix: changed the text to correctly test what it is supported to
