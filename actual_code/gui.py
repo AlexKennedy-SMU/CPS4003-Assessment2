@@ -478,6 +478,7 @@ def update_visualisation(ax, canvas, dataset, category, metric, statistic, colou
 
     positions = list(range(len(labels)))
     if category == "Admission Month":
+        labels.sort()
         ax.plot(positions, values, color=colour, marker="o", markersize=3)
     else:
         ax.bar(labels, values, color=colour)

@@ -233,4 +233,4 @@ problem: I was running the same test twice and expecting it to give two differen
 fix: changed the text to correctly test what it is supposed to
 
 problem: visualisations by admission month do not have months in order
-fix:
+fix: added a .sort() to the labels when admission month is the category
