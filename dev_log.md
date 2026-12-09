@@ -230,4 +230,7 @@ tests.py:194: AssertionError
 FAILED tests.py::test_patient_search_numeric_and_missing_query - AssertionError: assert [{'Name': 'Jo...': 'O+', ...}] == []
 ========================================================================================= 1 failed, 27 passed in 0.17s ==========================================================================================
 problem: I was running the same test twice and expecting it to give two different responses
-fix: changed the text to correctly test what it is supported to
+fix: changed the text to correctly test what it is supposed to
+
+problem: visualisations by admission month do not have months in order
+fix:
