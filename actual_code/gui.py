@@ -204,7 +204,6 @@ def handle_use_selected(parent, tree, search_state):
     if not selected_records:
         messagebox.showwarning("No Selection", "Please select at least one record first.", parent=parent)
         return
-    print(f"Selected {len(selected_records)} record(s)")
     search_state["selected_records"] = selected_records
     create_selected_window(parent, selected_records)
     return selected_records
