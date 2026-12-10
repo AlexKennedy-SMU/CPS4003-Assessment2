@@ -712,17 +712,3 @@ def _count_skipped_records(log_path="data_cleaning_log.txt"):
                 if "Skipped" in entry:
                     skipped += 1
     return skipped
-
-'''
-Starting Program
-'''  
-
-def run():
-    window = create_main_window()
-    file_name = "healthcare_dataset.csv"
-    dataset = analysis.open_full_data(file_name)
-    add_main_components(window, dataset)
-    window.mainloop()
-
-if __name__ == "__main__":
-    run()
